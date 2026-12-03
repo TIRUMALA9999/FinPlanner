@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "/Users/teja/projects/frontend",
+  "configFile": null,
+  "mode": "development",
+  "pid": 14252,
+  "startTime": "darwin:Tue Dec  1 20:06:14 2026",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}

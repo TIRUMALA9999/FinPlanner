@@ -1,0 +1,34 @@
+export const accounts = [
+  { id: 1, name: "Bank Account", balance: 23826 },
+  { id: 2, name: "Vaults", balance: 34109 },
+  { id: 3, name: "Cash", balance: 10320 },
+];
+
+export const totalBalance = 68255;
+
+export const upcomingTransactions = [
+  { id: 1, date: "14/11/23", amount: "+€2.011", name: "Company Co.", tag: "Stocks" },
+  { id: 2, date: "14/11/23", amount: "+€198", name: "Acme", tag: "Subscription" },
+  { id: 3, date: "15/11/23", amount: "-€690", name: "Streamio", tag: "Supplier" },
+  { id: 4, date: "15/11/23", amount: "+€1.380", name: "Company Co.", tag: "Supplier" },
+  { id: 5, date: "15/11/23", amount: "-€8.900", name: "Company Co.", tag: "Investment" },
+];
+
+export const inflowIncome = [
+  { label: "1/23", income: 55, expenses: 30 },
+  { label: "2/23", income: 70, expenses: 40 },
+  { label: "3/23", income: 85, expenses: 45 },
+  { label: "4/23", income: 65, expenses: 35 },
+  { label: "5/23", income: 90, expenses: 50 },
+  { label: "6/23", income: 75, expenses: 40 },
+  { label: "7/23", income: 60, expenses: 30 },
+  { label: "8/23", income: 80, expenses: 45 },
+  { label: "1/22", income: 70, expenses: 35 },
+  { label: "2/22", income: 95, expenses: 55 },
+  { label: "3/22", income: 85, expenses: 45 },
+  { label: "4/22", income: 75, expenses: 40 },
+  { label: "5/22", income: 65, expenses: 35 },
+  { label: "6/22", income: 70, expenses: 40 },
+];
+
+export const quickAccess = ["Account", "Projects", "Forecast", "Money & Cashflow"];
