@@ -32,3 +32,13 @@ export const inflowIncome = [
 ];
 
 export const quickAccess = ["Account", "Projects", "Forecast", "Money & Cashflow"];
+
+export const dashboardHeading = "Welcome to the NuPlanner Dashboard!";
+
+export const appName = "NuPlanner";
+
+export const nameTotal = "Total";
+
+export const legendNames = ["Income", "Expenses"];
+
+export const sidebarTotalName= "Total on my account"

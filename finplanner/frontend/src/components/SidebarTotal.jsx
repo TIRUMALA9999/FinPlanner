@@ -1,8 +1,11 @@
+import { totalBalance } from "../data/mockData";
+import { sidebarTotalName } from "../data/mockData";
+
 export default function SidebarTotal() {
   return (
     <div className="sidebar-total">
-      <p>Total on your accounts</p>
-      <h2>€35.927</h2>
+      <p>{sidebarTotalName}</p>
+      <span className="sidebar-total-amount">€{totalBalance.toLocaleString("de-DE")}</span>
     </div>
   );
 }

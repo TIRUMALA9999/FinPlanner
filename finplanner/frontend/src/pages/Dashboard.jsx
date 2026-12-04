@@ -4,10 +4,12 @@ import AccountsCard from "../components/AccountsCard";
 import TransactionsCard from "../components/TransactionsCard";
 import ChartCard from "../components/ChartCard";
 import QuickAccess from "../components/QuickAccess";
+import { dashboardHeading } from "../data/mockData";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  
 
   useEffect(() => {
     getDashboardData()
@@ -21,8 +23,8 @@ export default function Dashboard() {
   return (
     <main className="dashboard">
       <div className="dashboard-header">
-        <h1>Welcome!</h1>
-        <span className="pro-badge">Pro</span>
+        <h1>{dashboardHeading}</h1>
+        {/*<span className="pro-badge">Pro</span>*/}
       </div>
       <div className="cards-row">
         <AccountsCard accounts={data.accounts} totalBalance={data.totalBalance} />

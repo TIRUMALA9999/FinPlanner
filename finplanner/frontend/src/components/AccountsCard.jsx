@@ -1,4 +1,5 @@
 import Card from "./Card";
+import { nameTotal } from "../data/mockData";
 
 export default function AccountsCard({ accounts, totalBalance }) {
   return (
@@ -10,7 +11,7 @@ export default function AccountsCard({ accounts, totalBalance }) {
         </div>
       ))}
       <div className="row total">
-        <span>Total</span>
+        <span>{nameTotal}</span>
         <span>€{totalBalance.toLocaleString("de-DE")}</span>
       </div>
     </Card>
