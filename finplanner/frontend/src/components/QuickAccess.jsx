@@ -1,13 +1,8 @@
 import Card from "./Card";
 import QuickAccessItem from "./QuickAccessItem";
-import { FiCreditCard, FiFolder, FiTrendingUp, FiPieChart } from "react-icons/fi";
+import { icons } from "../data/mockData";
 
-const icons = {
-  Account: <FiCreditCard />,
-  Projects: <FiFolder />,
-  Forecast: <FiTrendingUp />,
-  "Money & Cashflow": <FiPieChart />,
-};
+
 
 export default function QuickAccess({ items }) {
   return (

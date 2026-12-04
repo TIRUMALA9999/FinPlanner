@@ -7,9 +7,9 @@ export default function Header() {
     <header className="header">
       <Link to="/" className="logo">{appName}</Link>
       <div className="header-icons">
-        <FiUser className="header-icon" size={20} />
-        <FiHelpCircle className="header-icon" size={20} />
-        <FiSettings className="header-icon" size={20} />
+        <FiUser className="header-icon"/>
+        <FiHelpCircle className="header-icon"/>
+        <FiSettings className="header-icon"/>
       </div>
     </header>
   );

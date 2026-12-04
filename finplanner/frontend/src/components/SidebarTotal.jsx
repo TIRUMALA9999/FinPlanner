@@ -5,7 +5,7 @@ export default function SidebarTotal() {
   return (
     <div className="sidebar-total">
       <p>{sidebarTotalName}</p>
-      <span className="sidebar-total-amount">€{totalBalance.toLocaleString("de-DE")}</span>
+      <span className="sidebar-total-amount"><strong>€{totalBalance.toLocaleString("de-DE")}</strong></span>
     </div>
   );
 }

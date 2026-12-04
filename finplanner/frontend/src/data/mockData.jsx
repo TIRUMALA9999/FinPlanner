@@ -1,3 +1,5 @@
+import { FiCreditCard, FiFolder, FiTrendingUp, FiPieChart } from "react-icons/fi";
+
 export const accounts = [
   { id: 1, name: "Bank Account", balance: 23826 },
   { id: 2, name: "Vaults", balance: 34109 },
@@ -41,4 +43,15 @@ export const nameTotal = "Total";
 
 export const legendNames = ["Income", "Expenses"];
 
-export const sidebarTotalName= "Total on my account"
+export const sidebarTotalName= "Total on my account";
+
+export const icons = {
+  Account: <FiCreditCard />,
+  Projects: <FiFolder />,
+  Forecast: <FiTrendingUp />,
+  "Money & Cashflow": <FiPieChart />,
+};
+
+export const errorName = "Error."
+
+export const loadName = "Loading.."

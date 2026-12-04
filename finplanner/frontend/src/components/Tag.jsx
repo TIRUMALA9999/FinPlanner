@@ -1,4 +1,4 @@
-export default function Tag({ children }) {
+export default function Tag({ children, className }) {
   const isSupplier = children === "Supplier";
-  return <span className={isSupplier ? "tag tag-dark" : "tag"}>{children}</span>;
+  return <span className={`tag ${isSupplier ? "tag-dark" : ""} ${className || ""}`}>{children}</span>;
 }

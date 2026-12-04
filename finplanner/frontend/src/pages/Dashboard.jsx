@@ -5,6 +5,7 @@ import TransactionsCard from "../components/TransactionsCard";
 import ChartCard from "../components/ChartCard";
 import QuickAccess from "../components/QuickAccess";
 import { dashboardHeading } from "../data/mockData";
+import { errorName , loadName } from "../data/mockData"
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -17,8 +18,8 @@ export default function Dashboard() {
       .catch((e) => setError(e.message));
   }, []);
 
-  if (error) return <main className="dashboard"><p>Error: {error}</p></main>;
-  if (!data) return <main className="dashboard"><p>Loading...</p></main>;
+  if (error) return <main className="dashboard"><p>{errorName} {error}</p></main>;
+  if (!data) return <main className="dashboard"><p>{loadName}</p></main>;
 
   return (
     <main className="dashboard">

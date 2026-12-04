@@ -14,7 +14,7 @@ export default function SidebarMenu() {
     <nav>
       {menuItems.map((item) => (
         <NavLink key={item.path} to={item.path} className="menu-item">
-          <span className="menu-icon">{item.icon}</span>
+          <span className="menu-icon-sidebar">{item.icon}</span>
           {item.label}
         </NavLink>
       ))}
