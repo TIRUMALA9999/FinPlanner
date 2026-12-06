@@ -9,7 +9,7 @@ export default function TransactionRow({ txn }) {
         {txn.amount}
       </span>
       <span>{txn.name}</span>
-      <Tag className={tagName ? "" : "edit-tag"}>{txn.tag}</Tag>
+      <Tag>{txn.tag}</Tag>
     </div>
   );
 }

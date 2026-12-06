@@ -31,7 +31,7 @@ body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text)
 .quickaccess-icon { display: flex; align-items: center; border: 2px solid var(--border); border-radius: 2px; padding: 2px;}
 .sidebar-total { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
 .sidebar-total p { font-size: 18px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: center;}
-.sidebar-total-amount{display: flex ; border: 100px; justify-content: center; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px;}
+.sidebar-total-amount{display: flex ; justify-content: center; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px;}
 
 .quick-row { justify-content: space-between; }
 .quick-row svg {width: 16px; height: 16px;}
@@ -49,9 +49,11 @@ body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text)
 .txn-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; align-items: center; }
 .positive { color: #7bc47f; }
 .negative { color: #ff6b6b; }
-.tag { display: flex; justify-content: center; background: rgba(85, 157, 55, 0.2); color: #a8d08d; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
-.tag-dark { display: flex; justify-content: center; background: #333333; color: #ffffff; width: fit-content;}
-.edit-tag {background: red; width: fit-content;}
+.tag { display: flex; justify-content: center; justify-self: start; background: rgba(85, 157, 55, 0.2); color: #a8d08d; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
+.tag-supplier { display: flex; justify-content: center; background: #333333; color: #ffffff; width: fit-content;}
+/*.tag-stocks { background: rgba(85, 157, 55, 0.2); color: #5b8c4a; }
+.tag-subscription { background: rgba(23, 87, 169, 0.15); color: #1757a9; }
+.tag-investment { background: rgba(255, 193, 7, 0.2); color: #8a6d00; }*/
 
 .legend { display: flex; flex-direction: column; align-items: flex-start; width: fit-content; margin-left: auto; gap: 16px; font-size: 13px; color: var(--muted); padding-bottom: 20px;}
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }

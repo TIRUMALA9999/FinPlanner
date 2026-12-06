@@ -55,3 +55,10 @@ export const icons = {
 export const errorName = "Error."
 
 export const loadName = "Loading.."
+
+export const TAG_STYLES = {
+  Stocks: "tag-stocks",
+  Subscription: "tag-subscription",
+  Supplier: "tag-supplier",
+  Investment: "tag-investment",
+};
