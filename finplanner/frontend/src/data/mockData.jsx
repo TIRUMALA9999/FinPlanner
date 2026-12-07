@@ -1,4 +1,9 @@
-import { FiCreditCard, FiFolder, FiTrendingUp, FiPieChart } from "react-icons/fi";
+import {
+  FiCreditCard,
+  FiFolder,
+  FiTrendingUp,
+  FiPieChart,
+} from "react-icons/fi";
 
 export const accounts = [
   { id: 1, name: "Bank Account", balance: 23826 },
@@ -6,14 +11,26 @@ export const accounts = [
   { id: 3, name: "Cash", balance: 10320 },
 ];
 
-export const totalBalance = 68255;
+export const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
 
 export const upcomingTransactions = [
-  { id: 1, date: "14/11/23", amount: "+€2.011", name: "Company Co.", tag: "Stocks" },
-  { id: 2, date: "14/11/23", amount: "+€198", name: "Acme", tag: "Subscription" },
-  { id: 3, date: "15/11/23", amount: "-€690", name: "Streamio", tag: "Supplier" },
-  { id: 4, date: "15/11/23", amount: "+€1.380", name: "Company Co.", tag: "Supplier" },
-  { id: 5, date: "15/11/23", amount: "-€8.900", name: "Company Co.", tag: "Investment" },
+  { id: 1, date: "14/11/23", amount: 2011, name: "Company Co.", tag: "Stocks" },
+  { id: 2, date: "14/11/23", amount: 198, name: "Acme", tag: "Subscription" },
+  { id: 3, date: "15/11/23", amount: -690, name: "Streamio", tag: "Supplier" },
+  {
+    id: 4,
+    date: "15/11/23",
+    amount: 1380,
+    name: "Company Co.",
+    tag: "Supplier",
+  },
+  {
+    id: 5,
+    date: "15/11/23",
+    amount: -8900,
+    name: "Company Co.",
+    tag: "Investment",
+  },
 ];
 
 export const inflowIncome = [
@@ -33,7 +50,12 @@ export const inflowIncome = [
   { label: "6/22", income: 70, expenses: 40 },
 ];
 
-export const quickAccess = ["Account", "Projects", "Forecast", "Money & Cashflow"];
+export const quickAccess = [
+  "Account",
+  "Projects",
+  "Forecast",
+  "Money & Cashflow",
+];
 
 export const dashboardHeading = "Welcome to the NuPlanner Dashboard!";
 
@@ -43,7 +65,7 @@ export const nameTotal = "Total";
 
 export const legendNames = ["Income", "Expenses"];
 
-export const sidebarTotalName= "Total on my account";
+export const sidebarTotalName = "Total on my account";
 
 export const icons = {
   Account: <FiCreditCard />,
@@ -52,9 +74,9 @@ export const icons = {
   "Money & Cashflow": <FiPieChart />,
 };
 
-export const errorName = "Error."
+export const errorName = "Error.";
 
-export const loadName = "Loading.."
+export const loadName = "Loading..";
 
 export const TAG_STYLES = {
   Stocks: "tag-stocks",

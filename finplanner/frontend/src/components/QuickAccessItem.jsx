@@ -7,7 +7,7 @@ export default function QuickAccessItem({ label, icon }) {
         <span className="quickaccess-icon">{icon}</span>
         {label}
       </span>
-      <FiExternalLink className="external-icon"/>
+      <FiExternalLink className="external-icon" />
     </div>
   );
 }

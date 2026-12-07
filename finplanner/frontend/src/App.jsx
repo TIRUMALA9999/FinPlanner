@@ -9,12 +9,30 @@ export default function App() {
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/transactions" element={<PlaceholderPage title="Transactions" />} />
-          <Route path="/invoices" element={<PlaceholderPage title="Invoices" />} />
-          <Route path="/reports" element={<PlaceholderPage title="Reports" />} />
-          <Route path="/calendar" element={<PlaceholderPage title="Calendar" />} />
-          <Route path="/company" element={<PlaceholderPage title="Company and users" />} />
-          <Route path="*" element={<PlaceholderPage title="Page not found" />} />
+          <Route
+            path="/transactions"
+            element={<PlaceholderPage title="Transactions" />}
+          />
+          <Route
+            path="/invoices"
+            element={<PlaceholderPage title="Invoices" />}
+          />
+          <Route
+            path="/reports"
+            element={<PlaceholderPage title="Reports" />}
+          />
+          <Route
+            path="/calendar"
+            element={<PlaceholderPage title="Calendar" />}
+          />
+          <Route
+            path="/company"
+            element={<PlaceholderPage title="Company and users" />}
+          />
+          <Route
+            path="*"
+            element={<PlaceholderPage title="Page not found" />}
+          />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -1,16 +1,27 @@
-# React + Vite
+# FinPlanner (NuPlanner)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend-only React app for a personal finance dashboard — NuStudio.AI enterprise frontend project.
 
-Currently, two official plugins are available:
+## Tech
+- React 19 + Vite
+- react-router-dom
+- react-icons
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run
+npm install
+npm run dev      # dev server
+npm run build    # production build
+npm run lint     # ESLint check
+npm run format   # Prettier format
 
-## React Compiler
+## Structure
+- src/pages — Dashboard, PlaceholderPage
+- src/components — Card, ChartCard, AccountsCard, TransactionsCard, Tag
+- src/data — mockData (fake API data)
+- src/services — dashboardService
+- src/utils — formatCurrency
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Status
+- Steps 1–6 done (Dashboard)
+- Step 7 Transactions page — next
+- Step 8 Invoices — next
