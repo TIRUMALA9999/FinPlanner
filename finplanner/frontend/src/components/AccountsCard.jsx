@@ -1,10 +1,9 @@
 import Card from "./Card";
-import { nameTotal } from "../data/mockData";
 import { formatCurrency } from "../utils/formatCurrency";
 
-export default function AccountsCard({ accounts, totalBalance }) {
+export default function AccountsCard({ accounts, totalBalance, title, totalLabel }) {
   return (
-    <Card title="My accounts">
+    <Card title={title}>
       {accounts.map((a) => (
         <div key={a.id} className="row">
           <span>{a.name}</span>
@@ -12,7 +11,7 @@ export default function AccountsCard({ accounts, totalBalance }) {
         </div>
       ))}
       <div className="row total">
-        <span>{nameTotal}</span>
+        <span>{totalLabel}</span>
         <span>{formatCurrency(totalBalance)}</span>
       </div>
     </Card>

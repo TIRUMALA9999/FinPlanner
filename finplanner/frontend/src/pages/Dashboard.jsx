@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getDashboardData } from "../services/dashboardService";
 import AccountsCard from "../components/AccountsCard";
 import TransactionsCard from "../components/TransactionsCard";
@@ -16,6 +16,11 @@ export default function Dashboard() {
       .then(setData)
       .catch((e) => setError(e.message));
   }, []);
+
+  const totalBalance = useMemo(() => {
+  if (!data) return 0;
+  return data.accounts.reduce((sum, a) => sum + a.balance, 0);
+}, [data]);
 
   if (error)
     return (
@@ -41,12 +46,14 @@ export default function Dashboard() {
       <div className="cards-row">
         <AccountsCard
           accounts={data.accounts}
-          totalBalance={data.totalBalance}
+          totalBalance={totalBalance}
+          title="My accounts"
+          totalLabel="Total"
         />
-        <TransactionsCard transactions={data.upcomingTransactions} />
+        <TransactionsCard transactions={data.upcomingTransactions} title="Upcoming transactions" />
       </div>
       <div className="cards-row">
-        <ChartCard data={data.inflowIncome} />
+        <ChartCard data={data.inflowIncome} title="Inflow & Income" legendNames={["Income", "Expenses"]} />
         <QuickAccess items={data.quickAccess} />
       </div>
     </main>

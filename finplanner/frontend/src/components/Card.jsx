@@ -1,7 +1,10 @@
-export default function Card({ title, children }) {
+export default function Card({ title, legend, children }) {
   return (
     <section className="card">
-      {title && <h2>{title}</h2>}
+      <div className="card-header">
+        {title && <h2>{title}</h2>}
+        {legend}
+      </div>
       {children}
     </section>
   );
