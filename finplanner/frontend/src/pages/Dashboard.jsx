@@ -4,8 +4,8 @@ import AccountsCard from "../components/AccountsCard";
 import TransactionsCard from "../components/TransactionsCard";
 import ChartCard from "../components/ChartCard";
 import QuickAccess from "../components/QuickAccess";
-import { dashboardHeading } from "../data/mockData";
 import { errorName, loadName } from "../data/mockData";
+import { dashboardHeading, icons } from "../data/mockData";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -54,7 +54,8 @@ export default function Dashboard() {
       </div>
       <div className="cards-row">
         <ChartCard data={data.inflowIncome} title="Inflow & Income" legendNames={["Income", "Expenses"]} />
-        <QuickAccess items={data.quickAccess} />
+        <QuickAccess items={data.quickAccess} title="Quick Access"
+        icons={icons}/>
       </div>
     </main>
   );

@@ -1,8 +1,14 @@
+
+
 import {
   FiCreditCard,
   FiFolder,
   FiTrendingUp,
   FiPieChart,
+  FiFileText,
+  FiBarChart2,
+  FiCalendar,
+  FiUsers,
 } from "react-icons/fi";
 
 export const accounts = [
@@ -57,9 +63,9 @@ export const quickAccess = [
   "Money & Cashflow",
 ];
 
-export const dashboardHeading = "Welcome to the NuPlanner Dashboard!";
+export const dashboardHeading = "Welcome!";
 
-export const appName = "NuPlanner";
+export const appName = "FinPlanner";
 
 export const nameTotal = "Total";
 
@@ -84,3 +90,15 @@ export const TAG_STYLES = {
   Supplier: "tag-supplier",
   Investment: "tag-investment",
 };
+
+export const menuItems = [
+  {
+    label: "Transactions",
+    path: "/transactions",
+    icon: <span className="euro-icon">€</span>,
+  },
+  { label: "Invoices", path: "/invoices", icon: <FiFileText /> },
+  { label: "Reports", path: "/reports", icon: <FiBarChart2 /> },
+  { label: "Calendar", path: "/calendar", icon: <FiCalendar /> },
+  { label: "Company and users", path: "/company", icon: <FiUsers /> },
+];

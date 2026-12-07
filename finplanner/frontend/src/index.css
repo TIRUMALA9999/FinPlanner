@@ -25,9 +25,9 @@ body {
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: max(310px, 100vh);
   width: 100%;
-  min-width: 100%;
+  min-width: 650px;
 }
 
 .header {
@@ -181,12 +181,8 @@ body {
   gap: 8px;
   align-items: center;
 }
-.positive {
-  color: #7bc47f;
-}
-.negative {
-  color: #ff6b6b;
-}
+.positive { color: #7bc47f; white-space: nowrap; }
+.negative { color: #ff6b6b; white-space: nowrap; }
 .tag {
   display: flex;
   justify-content: center;
@@ -225,7 +221,7 @@ body {
   margin-right: 4px;
 }
 
-.card-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+.card-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
 .card-header h2 { margin-bottom: 0; }
 .card-header .legend { flex-direction: row; gap: 16px; padding-bottom: 0; margin-left: 0; }
 
@@ -285,4 +281,5 @@ body {
   .bar {
     width: 10px;
   }
+  .bar-group span { font-size: 10px; }
 }
