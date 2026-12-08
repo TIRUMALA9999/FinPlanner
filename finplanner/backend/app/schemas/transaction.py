@@ -1,22 +1,9 @@
-from datetime import date
-
-from sqlmodel import SQLModel
+from pydantic import BaseModel
 
 
-class TransactionCreate(SQLModel):
-    account_id: int
-    amount: float
-    date: date
-    direction: str
-    category: str
-    description: str = ""
-
-
-class TransactionRead(SQLModel):
+class TransactionOut(BaseModel):
     id: int
-    account_id: int
-    amount: float
-    date: date
-    direction: str
-    category: str
-    description: str
+    date: str
+    amount: str
+    name: str
+    tag: str

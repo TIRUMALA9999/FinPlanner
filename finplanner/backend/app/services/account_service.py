@@ -1,30 +1,28 @@
-from sqlmodel import Session
-
-from app.models.account import Account
-from app.repositories import account_repo
-from app.schemas.account import AccountCreate
-
-VALID_TYPES = ("bank", "vault", "cash")
+from fastapi import HTTPException
+from opensearchpy import NotFoundError
+from app.schemas.account import AccountIn, AccountOut
+from app.repositories.account_repository import create_account as repo_create_account, delete_account as repo_delete_account, list_accounts, update_account as repo_update_account
 
 
-def list_accounts(session: Session) -> list[Account]:
-    return account_repo.get_all(session)
+def get_accounts():
+    accounts = list_accounts()
+    return [AccountOut(**acc) for acc in accounts]
 
 
-def get_account(session: Session, account_id: int) -> Account:
-    account = account_repo.get_by_id(session, account_id)
-    if account is None:
-        raise ValueError(f"Account {account_id} not found")
-    return account
+def create_account(data: AccountIn):
+    doc = repo_create_account(data.model_dump())
+    return AccountOut(**doc)
 
+def delete_account(account_id: int):
+    try:
+        repo_delete_account(account_id)
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return {"id": account_id, "deleted": True}
 
-def create_account(session: Session, data: AccountCreate) -> Account:
-    if data.account_type not in VALID_TYPES:
-        raise ValueError(f"account_type must be one of {VALID_TYPES}")
-    if data.balance < 0:
-        raise ValueError("balance cannot be negative")
-    return account_repo.create(session, data)
-
-
-def get_total_balance(session: Session) -> float:
-    return sum(a.balance for a in account_repo.get_all(session))
+def update_account(account_id: int, data: AccountIn):
+    try:
+        doc = repo_update_account(account_id, data.model_dump())
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return AccountOut(**doc)

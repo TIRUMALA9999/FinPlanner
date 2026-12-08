@@ -1,12 +1,3 @@
-from pydantic_settings import BaseSettings
+import os
 
-
-class Settings(BaseSettings):
-    app_name: str = "FinPlanner"
-    database_url: str = "sqlite:///./finplanner.db"
-
-    class Config:
-        env_file = ".env"
-
-
-settings = Settings()
+OPENSEARCH_HOST = os.getenv("OPENSEARCH_HOST", "http://localhost:9200")

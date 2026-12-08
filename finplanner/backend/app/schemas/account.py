@@ -1,14 +1,12 @@
-from sqlmodel import SQLModel
+from pydantic import BaseModel
 
 
-class AccountCreate(SQLModel):
+class AccountIn(BaseModel):
     name: str
-    account_type: str
-    balance: float = 0.0
+    balance: int
 
 
-class AccountRead(SQLModel):
+class AccountOut(BaseModel):
     id: int
     name: str
-    account_type: str
-    balance: float
+    balance: int
