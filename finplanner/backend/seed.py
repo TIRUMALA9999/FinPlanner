@@ -11,11 +11,11 @@ ACCOUNTS = [
 ]
 
 TRANSACTIONS = [
-    {"id": 1, "date": "14/11/23", "amount": "+€2.011", "name": "Company Co.", "tag": "Stocks"},
-    {"id": 2, "date": "14/11/23", "amount": "+€198", "name": "Acme", "tag": "Subscription"},
-    {"id": 3, "date": "15/11/23", "amount": "-€690", "name": "Streamio", "tag": "Supplier"},
-    {"id": 4, "date": "15/11/23", "amount": "+€1.380", "name": "Company Co.", "tag": "Supplier"},
-    {"id": 5, "date": "15/11/23", "amount": "-€8.900", "name": "Company Co.", "tag": "Investment"},
+    {"id": 1, "date": "14/11/23", "amount": 2011, "name": "Company Co.", "tag": "Stocks"},
+    {"id": 2, "date": "14/11/23", "amount": 198, "name": "Acme", "tag": "Subscription"},
+    {"id": 3, "date": "15/11/23", "amount": -690, "name": "Streamio", "tag": "Supplier"},
+    {"id": 4, "date": "15/11/23", "amount": 1380, "name": "Company Co.", "tag": "Supplier"},
+    {"id": 5, "date": "15/11/23", "amount": 8900, "name": "Company Co.", "tag": "Investment"},
 ]
 
 MONTHLY_STATS = [

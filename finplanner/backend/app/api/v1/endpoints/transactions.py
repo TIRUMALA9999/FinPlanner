@@ -8,3 +8,4 @@ router = APIRouter()
 @router.get("/api/transactions")
 def list_transactions():
     return get_transactions()
+
