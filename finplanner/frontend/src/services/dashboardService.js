@@ -1,23 +1,17 @@
-import {
-  accounts,
-  totalBalance,
-  upcomingTransactions,
-  inflowIncome,
-  quickAccess,
-  dashboardHeading,
-} from "../data/mockData";
-
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
+const API_BASE = "http://localhost:8000";
 export async function getDashboardData() {
-  await delay(300); // real API laaga konchem delay
+  const res = await fetch(`${API_BASE}/api/dashboard`);
+  if (!res.ok) {
+    throw new Error("Failed to load dashboard");
+  }
+  const data = await res.json();
   return {
-    dashboardHeading,
-    accounts,
-    totalBalance,
-    upcomingTransactions,
-    inflowIncome,
-    quickAccess,
+    dashboardHeading: data.heading,
+    accounts: data.accounts,
+    totalBalance: data.totalBalance,
+    upcomingTransactions: data.upcomingTransactions,
+    inflowIncome: data.inflowIncome,
+    quickAccess: data.quickAccess,
   };
 }
 
