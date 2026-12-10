@@ -1,11 +1,28 @@
-from app.repositories.transaction_repository import list_transactions
-from app.schemas.transaction import TransactionOut,TransactionIn
+from fastapi import HTTPException
+from opensearchpy import NotFoundError
+from app.repositories.transaction_repository import delete_transaction as repo_delete_transaction, insert_transaction, list_transactions, update_transaction as repo_update_transaction
+from app.schemas.transaction import TransactionIn, TransactionOut
 
-
-def get_transactions():
-    transactions = list_transactions()
+def get_transactions(page: int = 1, limit: int = 10):
+    transactions = list_transactions(page=page, limit=limit)
     return [TransactionOut(**tx) for tx in transactions]
 
-def create(self, data: TransactionIn) -> TransactionOut:
-    doc = self.repo.create(data.model_dump())
+
+def create_transaction(data: TransactionIn) -> TransactionOut:
+    doc = insert_transaction(data.model_dump())
     return TransactionOut(**doc)
+
+def update_transaction(transaction_id: int, data: TransactionIn) -> TransactionOut:
+    try:
+        doc = repo_update_transaction(transaction_id, data.model_dump())
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    return TransactionOut(**doc)
+
+
+def delete_transaction(transaction_id: int):
+    try:
+        repo_delete_transaction(transaction_id)
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    return {"id": transaction_id, "deleted": True}

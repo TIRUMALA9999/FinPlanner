@@ -7,8 +7,8 @@ QUICK_ACCESS = ["Account", "Projects", "Forecast", "Money & Cashflow"]
 
 
 def get_dashboard():
-    accounts = get_accounts()
-    transactions = get_transactions()
+    accounts = get_accounts(page=1, limit=1000)
+    transactions = get_transactions(page=1, limit=1000)
     stats = get_monthly_stats()
     total = sum(acc.balance for acc in accounts)
     return DashboardOut(

@@ -5,17 +5,17 @@ TX_INDEX = "transactions"
 STATS_INDEX = "monthly_stats"
 
 ACCOUNTS = [
-    {"id": 1, "name": "Bank Account", "balance": 23826},
+    {"id": 1, "name": "Bank Account", "balance": 29827},
     {"id": 2, "name": "Vaults", "balance": 34109},
     {"id": 3, "name": "Cash", "balance": 10320},
 ]
 
 TRANSACTIONS = [
-    {"id": 1, "date": "14/11/23", "amount": 2011, "name": "Company Co.", "tag": "Stocks"},
-    {"id": 2, "date": "14/11/23", "amount": 198, "name": "Acme", "tag": "Subscription"},
-    {"id": 3, "date": "15/11/23", "amount": -690, "name": "Streamio", "tag": "Supplier"},
-    {"id": 4, "date": "15/11/23", "amount": 1380, "name": "Company Co.", "tag": "Supplier"},
-    {"id": 5, "date": "15/11/23", "amount": 8900, "name": "Company Co.", "tag": "Investment"},
+    {"id": 1, "date": "14/11/23", "amount": 2011, "name": "Company Co.", "tag": "Stocks", "accountId": 1},
+    {"id": 2, "date": "14/11/23", "amount": 198, "name": "Acme", "tag": "Subscription", "accountId": 1},
+    {"id": 3, "date": "15/11/23", "amount": -690, "name": "Streamio", "tag": "Supplier", "accountId": 1},
+    {"id": 4, "date": "15/11/23", "amount": 1380, "name": "Company Co.", "tag": "Supplier", "accountId": 1},
+    {"id": 5, "date": "15/11/23", "amount": -8900, "name": "Company Co.", "tag": "Investment", "accountId": 1},
 ]
 
 MONTHLY_STATS = [

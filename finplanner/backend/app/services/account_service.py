@@ -1,12 +1,16 @@
 from fastapi import HTTPException
 from opensearchpy import NotFoundError
 from app.schemas.account import AccountIn, AccountOut
-from app.repositories.account_repository import create_account as repo_create_account, delete_account as repo_delete_account, list_accounts, update_account as repo_update_account
+from app.repositories.account_repository import create_account as repo_create_account, delete_account as repo_delete_account, get_account as repo_get_account, list_accounts as repo_list_accounts, update_account as repo_update_account
+from app.repositories.transaction_repository import sum_transactions_by_account
 
-
-def get_accounts():
-    accounts = list_accounts()
-    return [AccountOut(**acc) for acc in accounts]
+def get_accounts(page: int = 1, limit: int = 10) -> list[AccountOut]:
+    accounts = repo_list_accounts(page=page, limit=limit)
+    result = []
+    for acc in accounts:
+        computed_balance = acc["balance"] + sum_transactions_by_account(acc["id"])
+        result.append(AccountOut(**{**acc, "balance": computed_balance}))
+    return result
 
 
 def create_account(data: AccountIn):
@@ -26,3 +30,11 @@ def update_account(account_id: int, data: AccountIn):
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Account not found")
     return AccountOut(**doc)
+
+def get_account(account_id: int) -> AccountOut:
+    try:
+        account = repo_get_account(account_id)
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Account not found")
+    computed_balance = account["balance"] + sum_transactions_by_account(account["id"])
+    return AccountOut(**{**account, "balance": computed_balance})
