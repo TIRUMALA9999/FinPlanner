@@ -1,10 +1,12 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from app.api.v1.endpoints import accounts, dashboard, health, monthly_stats, transactions
+from app.api.v1.endpoints import accounts, dashboard, health, monthly_stats, transactions, auth
+from app.services.auth_service import get_current_user
 
 api_router = APIRouter()
 api_router.include_router(health.router)
-api_router.include_router(accounts.router)
-api_router.include_router(dashboard.router)
-api_router.include_router(transactions.router)
-api_router.include_router(monthly_stats.router)
+api_router.include_router(auth.router)
+api_router.include_router(accounts.router, dependencies=[Depends(get_current_user)])
+api_router.include_router(dashboard.router, dependencies=[Depends(get_current_user)])
+api_router.include_router(transactions.router, dependencies=[Depends(get_current_user)])
+api_router.include_router(monthly_stats.router, dependencies=[Depends(get_current_user)])

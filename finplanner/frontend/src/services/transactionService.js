@@ -1,7 +1,9 @@
+import { getAuthHeaders } from "./authService";
+
 const API_BASE = "http://localhost:8000";
 
 export async function getTransactions(page = 1, limit = 10) {
-  const res = await fetch(`${API_BASE}/api/transactions?page=${page}&limit=${limit}`);
+  const res = await fetch(`${API_BASE}/api/transactions?page=${page}&limit=${limit}`,{headers: getAuthHeaders(),});
   if (!res.ok) {
     throw new Error("Failed to fetch transactions");
   }
@@ -11,7 +13,7 @@ export async function getTransactions(page = 1, limit = 10) {
 export async function createTransaction(data) {
   const res = await fetch(`${API_BASE}/api/transactions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
     body: JSON.stringify(data),
   });
   if (!res.ok) {
@@ -23,6 +25,7 @@ export async function createTransaction(data) {
 export async function deleteTransaction(id) {
   const res = await fetch(`${API_BASE}/api/transactions/${id}`, {
     method: "DELETE",
+    headers: getAuthHeaders(),
   });
   if (!res.ok) {
     throw new Error("Failed to delete transaction");

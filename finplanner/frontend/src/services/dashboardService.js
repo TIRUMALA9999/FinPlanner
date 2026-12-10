@@ -1,6 +1,8 @@
+import { getAuthHeaders } from "./authService";
+
 const API_BASE = "http://localhost:8000";
 export async function getDashboardData() {
-  const res = await fetch(`${API_BASE}/api/dashboard`);
+  const res = await fetch(`${API_BASE}/api/dashboard`, {headers: getAuthHeaders()});
   if (!res.ok) {
     throw new Error("Failed to load dashboard");
   }
