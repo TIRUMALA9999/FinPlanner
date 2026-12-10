@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import Dashboard from "./pages/Dashboard";
 import PlaceholderPage from "./pages/PlaceholderPage";
+import Transactions from "./pages/Transactions";
 
 export default function App() {
   return (
@@ -11,7 +12,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route
             path="/transactions"
-            element={<PlaceholderPage title="Transactions" />}
+            element={<Transactions/>}
           />
           <Route
             path="/invoices"

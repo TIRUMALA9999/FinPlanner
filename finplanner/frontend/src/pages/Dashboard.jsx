@@ -37,7 +37,7 @@ export default function Dashboard() {
           title="My accounts"
           totalLabel="Total"
         />
-        <TransactionsCard transactions={data.upcomingTransactions} title="Upcoming transactions" />
+        <TransactionsCard transactions={data.upcomingTransactions} title="Transactions" />
       </div>
       <div className="cards-row">
         <ChartCard data={data.inflowIncome} title="Inflow & Income" legendNames={["Income", "Expenses"]} />

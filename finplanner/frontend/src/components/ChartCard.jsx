@@ -2,6 +2,7 @@ import Card from "./Card";
 import ChartBar from "./ChartBar";
 
 export default function ChartCard({ data, title, legendNames }) {
+  const maxValue = Math.max(...data.flatMap((d) => [d.income, d.expenses]), 1);
   return (
     <Card
       title={title}
@@ -14,7 +15,7 @@ export default function ChartCard({ data, title, legendNames }) {
     >
       <div className="chart">
         {data.map((d) => (
-          <ChartBar key={d.label} data={d} />
+          <ChartBar key={d.label} data={d} max={maxValue} />
         ))}
       </div>
     </Card>
