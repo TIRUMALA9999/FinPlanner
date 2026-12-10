@@ -1,6 +1,5 @@
 import { getAuthHeaders } from "./authService";
-
-const API_BASE = "http://localhost:8000";
+import { API_BASE } from "../config";
 
 export async function getTransactions(page = 1, limit = 10) {
   const res = await fetch(`${API_BASE}/api/transactions?page=${page}&limit=${limit}`,{headers: getAuthHeaders(),});

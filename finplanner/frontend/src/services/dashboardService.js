@@ -1,6 +1,6 @@
 import { getAuthHeaders } from "./authService";
+import { API_BASE } from "../config";
 
-const API_BASE = "http://localhost:8000";
 export async function getDashboardData() {
   const res = await fetch(`${API_BASE}/api/dashboard`, {headers: getAuthHeaders()});
   if (!res.ok) {
