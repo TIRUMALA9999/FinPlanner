@@ -11,6 +11,8 @@ import {
   FiUsers,
 } from "react-icons/fi";
 
+import { FaRobot } from "react-icons/fa6";
+
 export const accounts = [
   { id: 1, name: "Bank Account", balance: 23826 },
   { id: 2, name: "Vaults", balance: 34109 },
@@ -101,4 +103,5 @@ export const menuItems = [
   { label: "Reports", path: "/reports", icon: <FiBarChart2 /> },
   { label: "Calendar", path: "/calendar", icon: <FiCalendar /> },
   { label: "Company and users", path: "/company", icon: <FiUsers /> },
+  { label: "AI Agents", path: "/Agents", icon: <FaRobot /> },
 ];

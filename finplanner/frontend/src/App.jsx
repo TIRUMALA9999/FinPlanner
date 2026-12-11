@@ -5,6 +5,7 @@ import PlaceholderPage from "./pages/PlaceholderPage";
 import Transactions from "./pages/Transactions";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Agents from "./pages/Agents";
 
 export default function App() {
   return (
@@ -31,6 +32,12 @@ export default function App() {
               path="/company"
               element={<PlaceholderPage title="Company and users" />}
             />
+
+            <Route
+              path="/agents"
+              element={<Agents/>}
+            />
+            
             <Route
               path="*"
               element={<PlaceholderPage title="Page not found" />}

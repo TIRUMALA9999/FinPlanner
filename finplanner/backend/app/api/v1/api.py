@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.api.v1.endpoints import accounts, dashboard, health, monthly_stats, transactions, auth
+from app.api.v1.endpoints import accounts, dashboard, health, monthly_stats, transactions, auth, chat
 from app.services.auth_service import get_current_user
 
 api_router = APIRouter()
@@ -10,3 +10,4 @@ api_router.include_router(accounts.router, dependencies=[Depends(get_current_use
 api_router.include_router(dashboard.router, dependencies=[Depends(get_current_user)])
 api_router.include_router(transactions.router, dependencies=[Depends(get_current_user)])
 api_router.include_router(monthly_stats.router, dependencies=[Depends(get_current_user)])
+api_router.include_router(chat.router, dependencies=[Depends(get_current_user)])
