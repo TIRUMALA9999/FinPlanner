@@ -34,6 +34,7 @@ export async function sendChat(prompt) {
   return res.json();
 }
 
+// Chat question: corpus RAG search, streamed answer
 export async function streamChat(prompt, onChunk) {
   const res = await fetch(`${API_BASE}/api/chat/stream`, {
     method: "POST",
@@ -43,12 +44,27 @@ export async function streamChat(prompt, onChunk) {
   await readStream(res, onChunk);
 }
 
-export async function streamDocumentChat(file, prompt, onChunk) {
+// Ingestion pipeline: chunk + embed + store. Returns JSON.
+export async function uploadDocument(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/chat/document`, {
+    method: "POST",
+    headers: { ...getAuthHeaders() },
+    body: formData,
+  });
+  if (!res.ok) throw new Error("Upload failed");
+  return res.json();
+}
+
+// Chat attach: answer from this document only. No chunking, no storage.
+export async function askDocument(file, prompt, onChunk) {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("prompt", prompt);
 
-  const res = await fetch(`${API_BASE}/api/chat/document`, {
+  const res = await fetch(`${API_BASE}/api/chat/document/ask`, {
     method: "POST",
     headers: { ...getAuthHeaders() },
     body: formData,
