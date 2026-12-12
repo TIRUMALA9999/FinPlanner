@@ -12,6 +12,7 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "fastapi>=0.128.8",
     "langchain-ollama>=0.3.10",
+    "langchain-text-splitters>=0.3.11",
     "openpyxl>=3.1.5",
     "opensearch-py>=3.0.0",
     "pyjwt>=2.15.1",
