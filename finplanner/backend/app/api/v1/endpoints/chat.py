@@ -1,18 +1,31 @@
 import json
+import logging
+import time
+import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from app.core.config import RERANK_SCORE_THRESHOLD
+from app.core.config import OLLAMA_MODEL, RERANK_SCORE_THRESHOLD
 from app.schemas.chat import ChatIn, ChatOut
 from app.schemas.user import UserOut
+from app.services import circuit_breaker
 from app.services.auth_service import get_current_user
+from app.services.cache_service import (
+    clear_answer_cache,
+    get_cached_answer,
+    set_cached_answer,
+)
 from app.services.chat_service import generate_reply as service_generate_reply
 from app.services.chat_service import stream_reply
 from app.services.document_service import read_document_text
 from app.services.guardrail_service import find_injection_rules, redact_pii
+from app.services.langfuse_service import start_chat_trace
 from app.services.rag_service import hybrid_search, index_document
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
@@ -51,9 +64,14 @@ def _build_prompt_from_hits(question, hits):
 
 @router.post("/chat/stream")
 async def chat_stream(data: ChatIn):
-    # Input guardrail: block questions that try to override the
-    # system instructions or extract the prompt.
+    trace_id = uuid.uuid4().hex[:8]
+    started = time.perf_counter()
+    trace = start_chat_trace(trace_id, data.prompt)
+
     if find_injection_rules(data.prompt):
+        logger.info("trace=%s outcome=blocked_guardrail", trace_id)
+        trace.finish("blocked_guardrail")
+
         async def blocked_stream():
             yield json.dumps({"sources": []}) + "\n"
             yield json.dumps(
@@ -64,25 +82,72 @@ async def chat_stream(data: ChatIn):
             ) + "\n"
             yield json.dumps({"done": True}) + "\n"
 
-        return StreamingResponse(
-            blocked_stream(),
-            media_type="application/x-ndjson",
-        )
+        return StreamingResponse(blocked_stream(), media_type="application/x-ndjson")
 
-    # Small-talk routing: greetings get a direct reply, no RAG search.
     small_talk_reply = _SMALL_TALK.get(data.prompt.strip().lower().rstrip("!.?"))
     if small_talk_reply:
+        logger.info("trace=%s outcome=small_talk", trace_id)
+        trace.finish("small_talk", output=small_talk_reply)
+
         async def small_talk_stream():
             yield json.dumps({"sources": []}) + "\n"
             yield json.dumps({"response": small_talk_reply}) + "\n"
             yield json.dumps({"done": True}) + "\n"
 
-        return StreamingResponse(
-            small_talk_stream(),
-            media_type="application/x-ndjson",
-        )
+        return StreamingResponse(small_talk_stream(), media_type="application/x-ndjson")
 
-    hits = await run_in_threadpool(hybrid_search, data.prompt)
+    cache_key = " ".join(data.prompt.strip().lower().split())
+    cached = get_cached_answer(cache_key)
+    if cached:
+        logger.info("trace=%s outcome=cache_hit", trace_id)
+        trace.finish("cache_hit", output=cached["answer"])
+
+        async def cached_stream():
+            yield json.dumps({"sources": cached["sources"], "trace_id": trace_id}) + "\n"
+            yield json.dumps({"response": cached["answer"]}) + "\n"
+            yield json.dumps({"done": True}) + "\n"
+
+        return StreamingResponse(cached_stream(), media_type="application/x-ndjson")
+
+    if circuit_breaker.is_open():
+        logger.info("trace=%s outcome=circuit_open", trace_id)
+        trace.finish("circuit_open")
+
+        async def circuit_stream():
+            yield json.dumps({"sources": []}) + "\n"
+            yield json.dumps(
+                {
+                    "response": "",
+                    "done": True,
+                    "error": "AI service is temporarily unavailable. Please retry shortly.",
+                }
+            ) + "\n"
+
+        return StreamingResponse(circuit_stream(), media_type="application/x-ndjson")
+
+    retrieval = trace.span("retrieval", input=data.prompt)
+    retrieval_started = time.perf_counter()
+    try:
+        hits = await run_in_threadpool(hybrid_search, data.prompt)
+    except Exception:
+        logger.exception("trace=%s outcome=retrieval_failed", trace_id)
+        circuit_breaker.record_failure()
+        trace.finish("retrieval_failed")
+
+        async def error_stream():
+            yield json.dumps({"sources": []}) + "\n"
+            yield json.dumps(
+                {
+                    "response": "",
+                    "done": True,
+                    "error": "AI service is temporarily unavailable. Please retry shortly.",
+                }
+            ) + "\n"
+
+        return StreamingResponse(error_stream(), media_type="application/x-ndjson")
+    circuit_breaker.record_success()
+    retrieval_ms = int((time.perf_counter() - retrieval_started) * 1000)
+
     relevant = [
         hit
         for hit in hits
@@ -97,21 +162,67 @@ async def chat_stream(data: ChatIn):
         }
         for hit in relevant
     ]
+    top_score = sources[0]["score"] if sources else None
+    retrieval.end(
+        output={
+            "hits": len(hits),
+            "relevant": len(relevant),
+            "top_score": top_score,
+            "sources": [hit["filename"] for hit in relevant],
+        },
+        metadata={"retrieval_ms": retrieval_ms},
+    )
+    logger.info(
+        "trace=%s outcome=%s retrieval_ms=%s hits=%s relevant=%s top_score=%s",
+        trace_id,
+        "answered" if relevant else "fallback",
+        retrieval_ms,
+        len(hits),
+        len(relevant),
+        top_score,
+    )
 
     async def stream_with_sources():
-        yield json.dumps({"sources": sources}) + "\n"
+        yield json.dumps({"sources": sources, "trace_id": trace_id}) + "\n"
         if not relevant:
-            yield json.dumps(
-                {
-                    "response": "I don't know — the ingested documents "
-                    "do not contain information about this."
-                }
-            ) + "\n"
-            yield json.dumps({"done": True}) + "\n"
+            fallback_prompt = (
+                "The ingested documents do not contain information about "
+                "this question. Answer from your general knowledge. "
+                "Start your answer with: 'Not in the documents — "
+                "answering from general knowledge:'\n\n"
+                f"Question: {data.prompt}"
+            )
+            generation = trace.generation(
+                "llm-fallback", model=OLLAMA_MODEL, input=fallback_prompt
+            )
+            full_answer = ""
+            async for line in stream_reply(ChatIn(prompt=fallback_prompt)):
+                try:
+                    payload = json.loads(line)
+                except (ValueError, TypeError):
+                    yield line
+                    continue
+                if payload.get("response"):
+                    payload["response"] = redact_pii(payload["response"])
+                    full_answer += payload["response"]
+                    yield json.dumps(payload) + "\n"
+                else:
+                    yield line
+            total_ms = int((time.perf_counter() - started) * 1000)
+            logger.info(
+                "trace=%s outcome=fallback_answered total_ms=%s", trace_id, total_ms
+            )
+            generation.end(output=full_answer)
+            trace.finish(
+                "fallback_answered",
+                output=full_answer,
+                metadata={"retrieval_ms": retrieval_ms, "total_ms": total_ms},
+            )
             return
         full_prompt = _build_prompt_from_hits(data.prompt, relevant)
+        generation = trace.generation("llm", model=OLLAMA_MODEL, input=full_prompt)
+        full_answer = ""
         async for line in stream_reply(ChatIn(prompt=full_prompt)):
-            # Output guardrail: mask any PII in the answer.
             try:
                 payload = json.loads(line)
             except (ValueError, TypeError):
@@ -119,14 +230,27 @@ async def chat_stream(data: ChatIn):
                 continue
             if payload.get("response"):
                 payload["response"] = redact_pii(payload["response"])
+                full_answer += payload["response"]
                 yield json.dumps(payload) + "\n"
             else:
                 yield line
+        total_ms = int((time.perf_counter() - started) * 1000)
+        logger.info("trace=%s outcome=stream_complete total_ms=%s", trace_id, total_ms)
+        set_cached_answer(cache_key, full_answer, sources)
+        generation.end(output=full_answer)
+        trace.finish(
+            "answered",
+            output=full_answer,
+            metadata={
+                "retrieval_ms": retrieval_ms,
+                "total_ms": total_ms,
+                "hits": len(hits),
+                "relevant": len(relevant),
+                "top_score": top_score,
+            },
+        )
 
-    return StreamingResponse(
-        stream_with_sources(),
-        media_type="application/x-ndjson",
-    )
+    return StreamingResponse(stream_with_sources(), media_type="application/x-ndjson")
 
 
 @router.post("/chat/document")
@@ -139,15 +263,21 @@ async def chat_document(
         raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
 
     filename = file.filename or "document.txt"
+    trace = start_chat_trace(
+        uuid.uuid4().hex[:8], filename, current_user.email, name="ingestion"
+    )
     document_text = read_document_text(filename, content)
 
     if not document_text.strip():
+        trace.finish("rejected_empty")
         raise HTTPException(
             status_code=400, detail="Could not read any text from the document"
         )
 
     matched_rules = find_injection_rules(document_text)
     if matched_rules:
+        logger.info("ingestion outcome=rejected_guardrail file=%s rules=%s", filename, matched_rules)
+        trace.finish("rejected_guardrail", metadata={"rules": matched_rules})
         raise HTTPException(
             status_code=422,
             detail={
@@ -165,6 +295,9 @@ async def chat_document(
     chunks = await run_in_threadpool(
         index_document, filename, document_text, current_user.email
     )
+    logger.info("ingestion outcome=indexed file=%s chunks=%s", filename, chunks)
+    trace.finish("indexed", metadata={"chunks_indexed": chunks})
+    clear_answer_cache()
     return {"filename": filename, "chunks_indexed": chunks}
 
 
@@ -179,9 +312,13 @@ async def chat_document_ask(
         raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
 
     filename = file.filename or "document.txt"
+    trace = start_chat_trace(
+        uuid.uuid4().hex[:8], prompt, current_user.email, name="document-ask"
+    )
     document_text = read_document_text(filename, content)
 
     if not document_text.strip():
+        trace.finish("rejected_empty")
         raise HTTPException(
             status_code=400, detail="Could not read any text from the document"
         )
@@ -191,7 +328,20 @@ async def chat_document_ask(
         f"Question: {prompt}\n\n"
         "Answer based on the document above."
     )
-    return StreamingResponse(
-        stream_reply(ChatIn(prompt=full_prompt)),
-        media_type="application/x-ndjson",
-    )
+
+    async def ask_stream():
+        generation = trace.generation("llm", model=OLLAMA_MODEL, input=full_prompt)
+        full_answer = ""
+        async for line in stream_reply(ChatIn(prompt=full_prompt)):
+            try:
+                payload = json.loads(line)
+            except (ValueError, TypeError):
+                yield line
+                continue
+            if payload.get("response"):
+                full_answer += payload["response"]
+            yield line
+        generation.end(output=full_answer)
+        trace.finish("answered", output=full_answer)
+
+    return StreamingResponse(ask_stream(), media_type="application/x-ndjson")

@@ -10,6 +10,29 @@ from pptx import Presentation
 from pypdf import PdfReader
 
 
+def _rows_to_text(rows):
+    """Table rows -> self-contained lines with headers.
+
+    [month, category, amount], [January, food, 500]
+    becomes "month: January, category: food, amount: 500"
+    so a chunk cut anywhere still carries its column meanings.
+    """
+    rows = [row for row in rows if any(str(cell).strip() for cell in row if cell is not None)]
+    if not rows:
+        return ""
+    headers = [str(cell).strip() if cell is not None else "" for cell in rows[0]]
+    lines = []
+    for row in rows[1:]:
+        parts = []
+        for header, cell in zip(headers, row):
+            value = str(cell).strip() if cell is not None else ""
+            if value:
+                parts.append(f"{header}: {value}" if header else value)
+        if parts:
+            lines.append(", ".join(parts))
+    return "\n".join(lines)
+
+
 def read_document_text(filename: str, content: bytes) -> str:
     name = filename.lower()
 
@@ -33,16 +56,14 @@ def read_document_text(filename: str, content: bytes) -> str:
 
     if name.endswith(".csv"):
         text = content.decode("utf-8", errors="ignore")
-        rows = csv.reader(io.StringIO(text))
-        return "\n".join(", ".join(row) for row in rows)
+        return _rows_to_text(list(csv.reader(io.StringIO(text))))
 
     if name.endswith(".xlsx"):
         workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
         lines = []
         for sheet in workbook.worksheets:
             lines.append(f"Sheet: {sheet.title}")
-            for row in sheet.iter_rows(values_only=True):
-                lines.append(", ".join(str(cell) if cell is not None else "" for cell in row))
+            lines.append(_rows_to_text(list(sheet.iter_rows(values_only=True))))
         return "\n".join(lines)
 
     if name.endswith(".pptx"):

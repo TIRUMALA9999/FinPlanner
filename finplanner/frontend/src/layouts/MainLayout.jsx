@@ -10,14 +10,9 @@ export default function MainLayout() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const load = () => {
-      getDashboardData()
-        .then(setData)
-        .catch((e) => setError(e.message));
-    };
-    load();
-    const timer = setInterval(load, 5000);
-    return () => clearInterval(timer);
+    getDashboardData()
+      .then(setData)
+      .catch((e) => setError(e.message));
   }, []);
 
   const totalBalance = data ? data.totalBalance : 0;
