@@ -1,6 +1,20 @@
 import { API_BASE } from "../config";
 import { getAuthHeaders } from "./authService";
 
+// Turn an HTTP error into a message that says what actually happened,
+// instead of one generic message for every failure.
+async function errorMessage(res) {
+  if (res.status === 401) return "Session expired. Please login again.";
+  try {
+    const body = await res.json();
+    if (typeof body.detail === "string") return body.detail;
+    if (body.detail && body.detail.message) return body.detail.message;
+  } catch {
+    // Non-JSON error body — fall through to the generic message.
+  }
+  return "Request failed. Check the backend is running.";
+}
+
 async function readStream(res, onChunk, onSources) {
   const handleLine = (line) => {
     if (!line.trim()) return;
@@ -11,7 +25,7 @@ async function readStream(res, onChunk, onSources) {
       onChunk(data);
     }
   };
-  if (!res.ok) throw new Error("Request failed");
+  if (!res.ok) throw new Error(await errorMessage(res));
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -39,7 +53,7 @@ export async function sendChat(prompt) {
     headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({ prompt }),
   });
-  if (!res.ok) throw new Error("Ollama is not available");
+  if (!res.ok) throw new Error(await errorMessage(res));
   return res.json();
 }
 
@@ -61,7 +75,7 @@ export async function uploadDocument(file) {
     headers: { ...getAuthHeaders() },
     body: formData,
   });
-  if (!res.ok) throw new Error("Upload failed");
+  if (!res.ok) throw new Error(await errorMessage(res));
   return res.json();
 }
 

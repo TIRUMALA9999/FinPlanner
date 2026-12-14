@@ -3,13 +3,11 @@ import { FiMic, FiPaperclip } from "react-icons/fi";
 import { askDocument, streamChat, uploadDocument } from "../services/chatService";
 
 export default function Agents() {
-  // Ingestion pipeline state
   const [ingestFile, setIngestFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const ingestInputRef = useRef(null);
 
-  // Chat state
   const [messages, setMessages] = useState([]);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,8 +30,12 @@ export default function Agents() {
       );
       setIngestFile(null);
       if (ingestInputRef.current) ingestInputRef.current.value = "";
-    } catch {
-      setUploadStatus("❌ Upload failed. Check the backend is running.");
+    } catch (error) {
+      setUploadStatus(
+        error && error.message && error.message !== "Upload failed"
+          ? `❌ ${error.message}`
+          : "❌ Upload failed. Check the backend is running."
+      );
     } finally {
       setUploading(false);
     }
@@ -42,22 +44,18 @@ export default function Agents() {
   function handleMic() {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
-
     if (!SpeechRecognition) {
       alert("Voice input is not supported in this browser. Use Chrome.");
       return;
     }
-
     if (listening) {
       recognitionRef.current?.stop();
       return;
     }
-
     const recognition = new SpeechRecognition();
     recognition.lang = "en-IN";
     recognition.interimResults = true;
     recognition.continuous = false;
-
     recognition.onresult = (event) => {
       const transcript = Array.from(event.results)
         .map((result) => result[0].transcript)
@@ -66,7 +64,6 @@ export default function Agents() {
     };
     recognition.onend = () => setListening(false);
     recognition.onerror = () => setListening(false);
-
     recognitionRef.current = recognition;
     recognition.start();
     setListening(true);
@@ -74,13 +71,11 @@ export default function Agents() {
 
   async function handleSend() {
     if (!prompt.trim() || loading) return;
-
     const question = prompt;
     const attachedFile = chatFile;
     const userText = attachedFile
       ? `📄 ${attachedFile.name} — ${question}`
       : question;
-
     setMessages((prev) => [...prev, { role: "user", text: userText }]);
     setPrompt("");
     setChatFile(null);
@@ -132,10 +127,10 @@ export default function Agents() {
       } else {
         await streamChat(question, onChunk, onSources);
       }
-    } catch {
+    } catch (error){
       setMessages((prev) => [
         ...prev,
-        { role: "agent", text: "Error: Ollama is not available" },
+        { role: "agent", text: `Error: ${error.message}` },
       ]);
     } finally {
       setLoading(false);

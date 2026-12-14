@@ -11,12 +11,22 @@ from app.services.auth_service import get_current_user
 from app.services.chat_service import generate_reply as service_generate_reply
 from app.services.chat_service import stream_reply
 from app.services.document_service import read_document_text
+from app.services.guardrail_service import find_injection_rules, redact_pii
 from app.services.rag_service import hybrid_search, index_document
 
 router = APIRouter(prefix="/api")
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 MAX_ASK_CHARS = 12000  # direct-ask context limit, no chunking
+
+_SMALL_TALK = {
+    "hi": "Hello! Ask me anything about the ingested documents.",
+    "hello": "Hello! Ask me anything about the ingested documents.",
+    "hey": "Hello! Ask me anything about the ingested documents.",
+    "thanks": "You're welcome!",
+    "thank you": "You're welcome!",
+    "bye": "Goodbye!",
+}
 
 
 @router.post("/chat", response_model=ChatOut)
@@ -41,18 +51,44 @@ def _build_prompt_from_hits(question, hits):
 
 @router.post("/chat/stream")
 async def chat_stream(data: ChatIn):
-    # Corpus RAG: first NDJSON line = sources, then answer chunks.
-    hits = await run_in_threadpool(hybrid_search, data.prompt)
+    # Input guardrail: block questions that try to override the
+    # system instructions or extract the prompt.
+    if find_injection_rules(data.prompt):
+        async def blocked_stream():
+            yield json.dumps({"sources": []}) + "\n"
+            yield json.dumps(
+                {
+                    "response": "I can't help with that request. "
+                    "Please ask a question about the ingested documents."
+                }
+            ) + "\n"
+            yield json.dumps({"done": True}) + "\n"
 
-    # Threshold: drop chunks the reranker judged irrelevant. If the
-    # reranker was unavailable (no rerank_score), keep hits as-is.
+        return StreamingResponse(
+            blocked_stream(),
+            media_type="application/x-ndjson",
+        )
+
+    # Small-talk routing: greetings get a direct reply, no RAG search.
+    small_talk_reply = _SMALL_TALK.get(data.prompt.strip().lower().rstrip("!.?"))
+    if small_talk_reply:
+        async def small_talk_stream():
+            yield json.dumps({"sources": []}) + "\n"
+            yield json.dumps({"response": small_talk_reply}) + "\n"
+            yield json.dumps({"done": True}) + "\n"
+
+        return StreamingResponse(
+            small_talk_stream(),
+            media_type="application/x-ndjson",
+        )
+
+    hits = await run_in_threadpool(hybrid_search, data.prompt)
     relevant = [
         hit
         for hit in hits
         if hit.get("rerank_score") is None
         or hit["rerank_score"] >= RERANK_SCORE_THRESHOLD
     ]
-
     sources = [
         {
             "filename": hit["filename"],
@@ -65,8 +101,6 @@ async def chat_stream(data: ChatIn):
     async def stream_with_sources():
         yield json.dumps({"sources": sources}) + "\n"
         if not relevant:
-            # Nothing in the corpus matches — answer without calling
-            # the LLM, so it cannot hallucinate.
             yield json.dumps(
                 {
                     "response": "I don't know — the ingested documents "
@@ -77,7 +111,17 @@ async def chat_stream(data: ChatIn):
             return
         full_prompt = _build_prompt_from_hits(data.prompt, relevant)
         async for line in stream_reply(ChatIn(prompt=full_prompt)):
-            yield line
+            # Output guardrail: mask any PII in the answer.
+            try:
+                payload = json.loads(line)
+            except (ValueError, TypeError):
+                yield line
+                continue
+            if payload.get("response"):
+                payload["response"] = redact_pii(payload["response"])
+                yield json.dumps(payload) + "\n"
+            else:
+                yield line
 
     return StreamingResponse(
         stream_with_sources(),
@@ -90,7 +134,6 @@ async def chat_document(
     file: UploadFile = File(...),
     current_user: UserOut = Depends(get_current_user),
 ):
-    # Ingestion pipeline only: chunk + embed + store. No answering.
     content = await file.read()
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
@@ -102,6 +145,22 @@ async def chat_document(
         raise HTTPException(
             status_code=400, detail="Could not read any text from the document"
         )
+
+    matched_rules = find_injection_rules(document_text)
+    if matched_rules:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": (
+                    "Document rejected: it contains text that looks like "
+                    "instructions aimed at the AI model, so it was not "
+                    "added to the shared corpus."
+                ),
+                "rules": matched_rules,
+            },
+        )
+
+    document_text = redact_pii(document_text)
 
     chunks = await run_in_threadpool(
         index_document, filename, document_text, current_user.email
@@ -115,7 +174,6 @@ async def chat_document_ask(
     prompt: str = Form(...),
     current_user: UserOut = Depends(get_current_user),
 ):
-    # Chat attach only: no chunking, no embedding, nothing stored.
     content = await file.read()
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
