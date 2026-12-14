@@ -1,7 +1,16 @@
 import { API_BASE } from "../config";
 import { getAuthHeaders } from "./authService";
 
-async function readStream(res, onChunk) {
+async function readStream(res, onChunk, onSources) {
+  const handleLine = (line) => {
+    if (!line.trim()) return;
+    const data = JSON.parse(line);
+    if (data.sources) {
+      if (onSources) onSources(data.sources);
+    } else {
+      onChunk(data);
+    }
+  };
   if (!res.ok) throw new Error("Request failed");
 
   const reader = res.body.getReader();
@@ -17,11 +26,11 @@ async function readStream(res, onChunk) {
     buffer = lines.pop();
 
     for (const line of lines) {
-      if (line.trim()) onChunk(JSON.parse(line));
+      handleLine(line);
     }
   }
 
-  if (buffer.trim()) onChunk(JSON.parse(buffer));
+  handleLine(buffer);
 }
 
 export async function sendChat(prompt) {
@@ -34,17 +43,15 @@ export async function sendChat(prompt) {
   return res.json();
 }
 
-// Chat question: corpus RAG search, streamed answer
-export async function streamChat(prompt, onChunk) {
+export async function streamChat(prompt, onChunk, onSources) {
   const res = await fetch(`${API_BASE}/api/chat/stream`, {
     method: "POST",
     headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({ prompt }),
   });
-  await readStream(res, onChunk);
+  await readStream(res, onChunk, onSources);
 }
 
-// Ingestion pipeline: chunk + embed + store. Returns JSON.
 export async function uploadDocument(file) {
   const formData = new FormData();
   formData.append("file", file);
@@ -58,7 +65,6 @@ export async function uploadDocument(file) {
   return res.json();
 }
 
-// Chat attach: answer from this document only. No chunking, no storage.
 export async function askDocument(file, prompt, onChunk) {
   const formData = new FormData();
   formData.append("file", file);

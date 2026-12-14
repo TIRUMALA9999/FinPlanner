@@ -88,6 +88,10 @@ export default function Agents() {
     setWaiting(true);
 
     let firstChunk = true;
+    let pendingSources = null;
+    const onSources = (sources) => {
+      pendingSources = sources;
+    };
     const onChunk = (data) => {
       if (firstChunk) {
         firstChunk = false;
@@ -109,18 +113,24 @@ export default function Agents() {
             };
             return updated;
           }
-          return [...prev, { role: "agent", text: data.response, streaming: true }];
+          return [
+            ...prev,
+            {
+              role: "agent",
+              text: data.response,
+              streaming: true,
+              sources: pendingSources,
+            },
+          ];
         });
       }
     };
 
     try {
       if (attachedFile) {
-        // Direct document answer — no chunking, nothing stored
         await askDocument(attachedFile, question, onChunk);
       } else {
-        // Corpus RAG search over ingested documents
-        await streamChat(question, onChunk);
+        await streamChat(question, onChunk, onSources);
       }
     } catch {
       setMessages((prev) => [
@@ -146,7 +156,6 @@ export default function Agents() {
         </button>
       </div>
 
-      {/* Ingestion pipeline: chunk + embed + store, no answering */}
       <div className="ingestion-section">
         <h3>Document Ingestion Pipeline</h3>
         <p>Upload a document — it will be chunked, embedded, and stored in OpenSearch.</p>
@@ -162,17 +171,28 @@ export default function Agents() {
         {uploadStatus && <p>{uploadStatus}</p>}
       </div>
 
-      {/* Chat: attach = direct answer, no attach = corpus RAG */}
       <div className="chat-section">
         <h3>Chat</h3>
         <div className="chat-messages">
           {messages.map((message, index) => (
-            <p
+            <div
               key={index}
               className={message.role === "user" ? "chat-user" : "chat-agent"}
             >
-              {message.text}
-            </p>
+              <p className="chat-text">{message.text}</p>
+              {message.sources && message.sources.length > 0 && (
+                <div className="chat-sources">
+                  <span className="chat-sources-title">Sources:</span>
+                  {message.sources.map((source, sourceIndex) => (
+                    <span key={sourceIndex} className="chat-source">
+                      {source.filename}#{source.chunk_index}
+                      {typeof source.score === "number" &&
+                        ` (${source.score.toFixed(3)})`}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
           {waiting && <p className="chat-agent">Thinking...</p>}
         </div>

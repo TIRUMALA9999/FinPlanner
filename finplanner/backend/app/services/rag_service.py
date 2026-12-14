@@ -1,16 +1,54 @@
 import hashlib
+import logging
 from datetime import datetime, timezone
 from typing import List, Optional
 
 from langchain_ollama import OllamaEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from app.core.config import EMBEDDING_MODEL, OLLAMA_HOST
+from app.core.config import EMBEDDING_MODEL, OLLAMA_HOST, RERANKER_MODEL
 from app.repositories import document_repository
+
+logger = logging.getLogger(__name__)
+
+# Loaded lazily on the first rerank, then reused for every request.
+_reranker = None
 
 
 def get_embeddings() -> OllamaEmbeddings:
     return OllamaEmbeddings(model=EMBEDDING_MODEL, base_url=OLLAMA_HOST)
+
+
+def get_reranker():
+    global _reranker
+    if _reranker is None:
+        # Imported here, not at the top, so the app still starts (and
+        # ingestion still works) if sentence-transformers is missing.
+        from sentence_transformers import CrossEncoder
+
+        _reranker = CrossEncoder(RERANKER_MODEL)
+    return _reranker
+
+
+def rerank(question: str, chunks: list, top_k: int = 4) -> list:
+    """Score each chunk together with the question; return the best top_k.
+
+    If the reranker cannot load or score (package missing, model download
+    failed), fall back to the incoming RRF order instead of failing the
+    whole chat request.
+    """
+    if not chunks:
+        return chunks
+    try:
+        pairs = [(question, chunk["text"]) for chunk in chunks]
+        scores = get_reranker().predict(pairs)
+    except Exception:
+        logger.exception("Reranker unavailable; using RRF order")
+        return chunks[:top_k]
+    for chunk, score in zip(chunks, scores):
+        chunk["rerank_score"] = float(score)
+    ranked = sorted(chunks, key=lambda c: c["rerank_score"], reverse=True)
+    return ranked[:top_k]
 
 
 def index_document(
@@ -60,7 +98,7 @@ def index_document(
     return document_repository.index_chunks(chunks)
 
 
-def hybrid_search(question: str, top_k: int = 4) -> list:
+def hybrid_search(question: str, top_k: int = 4, candidates: int = 20) -> list:
     # Same embedding model for question and chunks — must match
     vector = get_embeddings().embed_query(question)
 
@@ -75,10 +113,13 @@ def hybrid_search(question: str, top_k: int = 4) -> list:
             entry["rrf_score"] += 1.0 / (60 + rank)
 
     ranked = sorted(fused.values(), key=lambda e: e["rrf_score"], reverse=True)
-    return [
+    # Keep a wider candidate pool for the cross-encoder, then rerank
+    # down to top_k. Note: the fused entry key is "rrf_score", not "score".
+    pool = [
         {**entry["hit"], "rrf_score": entry["rrf_score"]}
-        for entry in ranked[:top_k]
+        for entry in ranked[:candidates]
     ]
+    return rerank(question, pool, top_k=top_k)
 
 
 def build_rag_prompt(question: str, top_k: int = 4) -> str:
