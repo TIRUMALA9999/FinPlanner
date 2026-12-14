@@ -8,9 +8,10 @@ from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import OLLAMA_MODEL, RERANK_SCORE_THRESHOLD
-from app.schemas.chat import ChatIn, ChatOut
+from app.repositories import document_repository
+from app.schemas.chat import ChatIn, ChatOut, FeedbackIn
 from app.schemas.user import UserOut
-from app.services import circuit_breaker
+from app.services import audit_service, circuit_breaker
 from app.services.auth_service import get_current_user
 from app.services.cache_service import (
     clear_answer_cache,
@@ -278,6 +279,9 @@ async def chat_document(
     if matched_rules:
         logger.info("ingestion outcome=rejected_guardrail file=%s rules=%s", filename, matched_rules)
         trace.finish("rejected_guardrail", metadata={"rules": matched_rules})
+        audit_service.record(
+            "rejected_guardrail", filename, current_user.email, {"rules": matched_rules}
+        )
         raise HTTPException(
             status_code=422,
             detail={
@@ -297,6 +301,9 @@ async def chat_document(
     )
     logger.info("ingestion outcome=indexed file=%s chunks=%s", filename, chunks)
     trace.finish("indexed", metadata={"chunks_indexed": chunks})
+    audit_service.record(
+        "upload", filename, current_user.email, {"chunks_indexed": chunks}
+    )
     clear_answer_cache()
     return {"filename": filename, "chunks_indexed": chunks}
 
@@ -345,3 +352,48 @@ async def chat_document_ask(
         trace.finish("answered", output=full_answer)
 
     return StreamingResponse(ask_stream(), media_type="application/x-ndjson")
+
+
+@router.delete("/chat/document/{filename}")
+async def delete_document(
+    filename: str,
+    current_user: UserOut = Depends(get_current_user),
+):
+    deleted = await run_in_threadpool(
+        document_repository.delete_document_chunks, filename
+    )
+    if deleted == 0:
+        raise HTTPException(status_code=404, detail="Document not found in corpus")
+    clear_answer_cache()
+    logger.info(
+        "deletion outcome=deleted file=%s chunks=%s by=%s",
+        filename, deleted, current_user.email,
+    )
+    audit_service.record(
+        "delete", filename, current_user.email, {"chunks_deleted": deleted}
+    )
+    return {"filename": filename, "chunks_deleted": deleted}
+
+@router.get("/chat/documents")
+async def list_corpus_documents(
+    current_user: UserOut = Depends(get_current_user),
+):
+    documents = await run_in_threadpool(document_repository.list_documents)
+    return {"documents": documents, "total": len(documents)}
+
+
+@router.post("/chat/feedback")
+async def chat_feedback(
+    data: FeedbackIn,
+    current_user: UserOut = Depends(get_current_user),
+):
+    if data.rating not in ("up", "down"):
+        raise HTTPException(status_code=400, detail="rating must be 'up' or 'down'")
+    audit_service.record(
+        f"feedback_{data.rating}",
+        data.trace_id,
+        current_user.email,
+        {"question": data.question[:500], "answer": data.answer[:1000]},
+    )
+    logger.info("feedback trace=%s rating=%s", data.trace_id, data.rating)
+    return {"status": "recorded"}

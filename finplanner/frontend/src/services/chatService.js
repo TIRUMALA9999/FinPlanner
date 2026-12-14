@@ -91,3 +91,17 @@ export async function askDocument(file, prompt, onChunk) {
   });
   await readStream(res, onChunk);
 }
+
+
+export async function sendFeedback(traceId, rating, question, answer) {
+  const res = await fetch(`${API_URL}/api/chat/feedback`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
+    },
+    body: JSON.stringify({ trace_id: traceId, rating, question, answer }),
+  });
+  if (!res.ok) throw new Error("Feedback failed");
+  return res.json();
+}

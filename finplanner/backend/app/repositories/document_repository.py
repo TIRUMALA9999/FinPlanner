@@ -43,12 +43,13 @@ def document_exists(document_id: str) -> bool:
     return result["count"] > 0
 
 
-def delete_document_chunks(filename: str) -> None:
-    client.delete_by_query(
+def delete_document_chunks(filename: str) -> int:
+    result = client.delete_by_query(
         index=INDEX,
         body={"query": {"term": {"filename": filename}}},
         refresh=True,
     )
+    return result.get("deleted", 0)
 
 
 def index_chunks(chunks: list) -> int:
@@ -93,3 +94,34 @@ def search_knn(vector: list, size: int = 20) -> list:
         },
     )
     return _hits(result)
+
+
+def list_documents() -> list:
+    result = client.search(
+        index=INDEX,
+        body={
+            "size": 0,
+            "aggs": {
+                "documents": {
+                    "terms": {"field": "filename", "size": 100},
+                    "aggs": {
+                        "uploaded_by": {"terms": {"field": "user_email", "size": 1}},
+                        "latest": {"max": {"field": "created_at"}},
+                    },
+                }
+            },
+        },
+    )
+    documents = []
+    for bucket in result["aggregations"]["documents"]["buckets"]:
+        documents.append(
+            {
+                "filename": bucket["key"],
+                "chunks": bucket["doc_count"],
+                "uploaded_by": bucket["uploaded_by"]["buckets"][0]["key"]
+                if bucket["uploaded_by"]["buckets"]
+                else None,
+                "latest_upload": bucket["latest"]["value_as_string"],
+            }
+        )
+    return documents

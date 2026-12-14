@@ -157,7 +157,7 @@ export default function Agents() {
         <input
           type="file"
           ref={ingestInputRef}
-          accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html"
+          accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm"
           onChange={(e) => setIngestFile(e.target.files[0] || null)}
         />
         <button onClick={handleIngest} disabled={!ingestFile || uploading}>
