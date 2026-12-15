@@ -1,0 +1,10 @@
+[
+  {
+    "trace_id": "bc28439d",
+    "rating": "up",
+    "question": "what is expense policy?",
+    "answer": "Expense policy refers to a set of guidelines and rules established by an organization to manage and control the expenses incurred by its employees while conducting business activities. According to the provided context from FinPlanner Company's expense policy, it outlines specific limits and requirements for reimbursable expenses such as meals, hotel stays, ground transport, and more. It also includes conditions for approval, receipt submission, and claim deadlines [01-expense-policy.md#0].",
+    "user": "teja@test.com",
+    "created_at": "2026-12-14T23:48:16.300939+00:00"
+  }
+]

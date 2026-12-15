@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { FiMic, FiPaperclip } from "react-icons/fi";
-import { askDocument, streamChat, uploadDocument } from "../services/chatService";
+import { askDocument, sendFeedback, streamChat, uploadDocument } from "../services/chatService";
 
 export default function Agents() {
   const [ingestFile, setIngestFile] = useState(null);
@@ -84,8 +84,10 @@ export default function Agents() {
 
     let firstChunk = true;
     let pendingSources = null;
-    const onSources = (sources) => {
+    let pendingTraceId = null;
+    const onSources = (sources, traceId) => {
       pendingSources = sources;
+      pendingTraceId = traceId;
     };
     const onChunk = (data) => {
       if (firstChunk) {
@@ -115,6 +117,8 @@ export default function Agents() {
               text: data.response,
               streaming: true,
               sources: pendingSources,
+              traceId: pendingTraceId,
+              question,
             },
           ];
         });
@@ -127,7 +131,7 @@ export default function Agents() {
       } else {
         await streamChat(question, onChunk, onSources);
       }
-    } catch (error){
+    } catch (error) {
       setMessages((prev) => [
         ...prev,
         { role: "agent", text: `Error: ${error.message}` },
@@ -135,6 +139,20 @@ export default function Agents() {
     } finally {
       setLoading(false);
       setWaiting(false);
+      setMessages((prev) =>
+        prev.map((m) => (m.streaming ? { ...m, streaming: false } : m))
+      );
+    }
+  }
+
+  async function handleFeedback(message, rating) {
+    try {
+      await sendFeedback(message.traceId, rating, message.question, message.text);
+      setMessages((prev) =>
+        prev.map((m) => (m === message ? { ...m, feedback: rating } : m))
+      );
+    } catch (error) {
+      alert("Feedback failed");
     }
   }
 
@@ -187,6 +205,18 @@ export default function Agents() {
                   ))}
                 </div>
               )}
+              {message.role === "agent" && message.traceId && !message.streaming && (
+                <div className="feedback-row">
+                  {message.feedback ? (
+                    <span>{message.feedback === "up" ? "👍 Thanks" : "👎 Noted"}</span>
+                  ) : (
+                    <>
+                      <button onClick={() => handleFeedback(message, "up")}>👍</button>
+                      <button onClick={() => handleFeedback(message, "down")}>👎</button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           ))}
           {waiting && <p className="chat-agent">Thinking...</p>}
@@ -203,7 +233,7 @@ export default function Agents() {
           <input
             type="file"
             ref={chatFileInputRef}
-            accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html"
+            accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm"
             style={{ display: "none" }}
             onChange={(e) => setChatFile(e.target.files[0] || null)}
           />

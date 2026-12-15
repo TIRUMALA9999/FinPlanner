@@ -20,7 +20,7 @@ async function readStream(res, onChunk, onSources) {
     if (!line.trim()) return;
     const data = JSON.parse(line);
     if (data.sources) {
-      if (onSources) onSources(data.sources);
+      if (onSources) onSources(data.sources, data.trace_id);
     } else {
       onChunk(data);
     }
@@ -92,16 +92,12 @@ export async function askDocument(file, prompt, onChunk) {
   await readStream(res, onChunk);
 }
 
-
 export async function sendFeedback(traceId, rating, question, answer) {
-  const res = await fetch(`${API_URL}/api/chat/feedback`, {
+  const res = await fetch(`${API_BASE}/api/chat/feedback`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${localStorage.getItem("token")}`,
-    },
+    headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({ trace_id: traceId, rating, question, answer }),
   });
-  if (!res.ok) throw new Error("Feedback failed");
+  if (!res.ok) throw new Error(await errorMessage(res));
   return res.json();
 }
