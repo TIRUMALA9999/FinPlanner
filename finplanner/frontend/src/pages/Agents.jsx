@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiMic, FiPaperclip } from "react-icons/fi";
 import { askDocument, sendFeedback, streamChat, uploadDocument } from "../services/chatService";
 
@@ -16,6 +16,11 @@ export default function Agents() {
   const [listening, setListening] = useState(false);
   const chatFileInputRef = useRef(null);
   const recognitionRef = useRef(null);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, waiting]);
 
   async function handleIngest() {
     if (!ingestFile || uploading) return;
@@ -163,7 +168,7 @@ export default function Agents() {
   return (
     <div className="agents-page">
       <div className="agents-header">
-        <h2>Agents</h2>
+        <h2>RAG Chatbot</h2>
         <button onClick={handleClear} disabled={messages.length === 0}>
           Clear
         </button>
@@ -220,6 +225,7 @@ export default function Agents() {
             </div>
           ))}
           {waiting && <p className="chat-agent">Thinking...</p>}
+          <div ref={messagesEndRef} />
         </div>
 
         {chatFile && (
@@ -230,13 +236,6 @@ export default function Agents() {
         )}
 
         <div className="chat-input-row">
-          <input
-            type="file"
-            ref={chatFileInputRef}
-            accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm"
-            style={{ display: "none" }}
-            onChange={(e) => setChatFile(e.target.files[0] || null)}
-          />
           <button
             className="attach-btn"
             onClick={() => chatFileInputRef.current.click()}
@@ -249,6 +248,13 @@ export default function Agents() {
           >
             <FiMic />
           </button>
+          <input
+            type="file"
+            ref={chatFileInputRef}
+            accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm"
+            style={{ display: "none" }}
+            onChange={(e) => setChatFile(e.target.files[0] || null)}
+          />
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
