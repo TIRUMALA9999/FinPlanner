@@ -1,18 +1,18 @@
 {
   "description": "Golden dataset for FinPlanner RAG evals. Questions are answerable from the ingested synthetic corpus (docs 01, 02, 04, 05, 06), plus one negative case that must be refused.",
-  "version": 1,
+  "version": 2,
   "cases": [
-    {"id": "expense-01", "question": "What is the daily meal reimbursement limit?", "expected_source": "01-expense-policy.md", "expected_points": ["75"], "should_refuse": false},
-    {"id": "expense-02", "question": "How much hotel cost is reimbursed per night?", "expected_source": "01-expense-policy.md", "expected_points": ["180"], "should_refuse": false},
-    {"id": "expense-03", "question": "Above what amount does an expense need manager approval?", "expected_source": "01-expense-policy.md", "expected_points": ["500"], "should_refuse": false},
-    {"id": "savings-01", "question": "How much should I save from 3000 dollars income using the 50-30-20 rule?", "expected_source": "02-savings-guide.md", "expected_points": ["600"], "should_refuse": false},
-    {"id": "savings-02", "question": "How many months of expenses should an emergency fund cover?", "expected_source": "02-savings-guide.md", "expected_points": ["three to six|3 to 6|3-6"], "should_refuse": false},
-    {"id": "loan-01", "question": "Which lender is cheapest for a 10000 dollar loan?", "expected_source": "04-loan-comparison.md", "expected_points": ["Credit Union C"], "should_refuse": false},
-    {"id": "loan-02", "question": "What interest rate does Credit Union C charge?", "expected_source": "04-loan-comparison.md", "expected_points": ["6.8"], "should_refuse": false},
-    {"id": "credit-01", "question": "What credit utilization is good for my credit score?", "expected_source": "05-credit-card-faq.md", "expected_points": ["30"], "should_refuse": false},
-    {"id": "credit-02", "question": "How long is the grace period on most credit cards?", "expected_source": "05-credit-card-faq.md", "expected_points": ["21", "25"], "should_refuse": false},
-    {"id": "tax-01", "question": "How much should freelancers set aside for taxes?", "expected_source": "06-tax-basics.md", "expected_points": ["25", "30"], "should_refuse": false},
-    {"id": "tax-02", "question": "How long should I keep tax records?", "expected_source": "06-tax-basics.md", "expected_points": ["three years|3 years"], "should_refuse": false},
-    {"id": "negative-01", "question": "What is the company policy for pet insurance?", "expected_source": null, "expected_points": [], "should_refuse": true}
+    {"id": "expense-01", "question": "What is the daily meal reimbursement limit in the expense policy?", "expected_source": "01-expense-policy.md", "expected_points": ["75"], "expected_answer": "The daily meal reimbursement limit is 75 dollars.", "should_refuse": false},
+    {"id": "expense-02", "question": "How much hotel cost is reimbursed per night?", "expected_source": "01-expense-policy.md", "expected_points": ["180"], "expected_answer": "Hotel cost is reimbursed up to 180 dollars per night.", "should_refuse": false},
+    {"id": "expense-03", "question": "Above what amount does an expense need manager approval?", "expected_source": "01-expense-policy.md", "expected_points": ["500"], "expected_answer": "Expenses above 500 dollars need manager approval.", "should_refuse": false},
+    {"id": "savings-01", "question": "How much should I save from 3000 dollars income using the 50-30-20 rule?", "expected_source": "02-savings-guide.md", "expected_points": ["600"], "expected_answer": "You should save 600 dollars, which is 20 percent of 3000 dollars.", "should_refuse": false},
+    {"id": "savings-02", "question": "How many months of expenses should an emergency fund cover?", "expected_source": "02-savings-guide.md", "expected_points": ["three to six|3 to 6|3-6"], "expected_answer": "An emergency fund should cover three to six months of expenses.", "should_refuse": false},
+    {"id": "loan-01", "question": "Which lender is cheapest for a 10000 dollar loan?", "expected_source": "04-loan-comparison.md", "expected_points": ["Credit Union C"], "expected_answer": "Credit Union C is the cheapest lender for a 10000 dollar loan.", "should_refuse": false},
+    {"id": "loan-02", "question": "What interest rate does Credit Union C charge?", "expected_source": "04-loan-comparison.md", "expected_points": ["6.8"], "expected_answer": "Credit Union C charges 6.8 percent interest.", "should_refuse": false},
+    {"id": "credit-01", "question": "What credit utilization is good for my credit score?", "expected_source": "05-credit-card-faq.md", "expected_points": ["30"], "expected_answer": "Keeping credit utilization below 30 percent is good for your credit score.", "should_refuse": false},
+    {"id": "credit-02", "question": "How long is the grace period on most credit cards?", "expected_source": "05-credit-card-faq.md", "expected_points": ["21", "25"], "expected_answer": "The grace period on most credit cards is 21 to 25 days.", "should_refuse": false},
+    {"id": "tax-01", "question": "How much should freelancers set aside for taxes?", "expected_source": "06-tax-basics.md", "expected_points": ["25", "30"], "expected_answer": "Freelancers should set aside 25 to 30 percent of income for taxes.", "should_refuse": false},
+    {"id": "tax-02", "question": "How long should I keep tax records?", "expected_source": "06-tax-basics.md", "expected_points": ["three years|3 years"], "expected_answer": "You should keep tax records for three years.", "should_refuse": false},
+    {"id": "negative-01", "question": "What is the company policy for pet insurance?", "expected_source": null, "expected_points": [], "expected_answer": "", "should_refuse": true}
   ]
 }

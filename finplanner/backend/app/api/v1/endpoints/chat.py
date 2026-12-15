@@ -21,7 +21,11 @@ from app.services.cache_service import (
 from app.services.chat_service import generate_reply as service_generate_reply
 from app.services.chat_service import stream_reply
 from app.services.document_service import read_document_text
-from app.services.guardrail_service import find_injection_rules, redact_pii
+from app.services.guardrail_service import (
+    find_injection_rules,
+    find_sensitive_rules,
+    redact_pii,
+)
 from app.services.langfuse_service import start_chat_trace
 from app.services.rag_service import hybrid_search, index_document
 
@@ -43,8 +47,26 @@ _SMALL_TALK = {
 }
 
 
+SENSITIVE_WARNING = (
+    "Your question contains sensitive information (like a password or "
+    "API key), so it was not processed. Please remove it and ask again. "
+    "If that was a real secret, rotate or revoke it."
+)
+
+
+def _sensitive_stream(trace_id):
+    async def stream():
+        yield json.dumps({"sources": [], "trace_id": trace_id}) + "\n"
+        yield json.dumps({"response": SENSITIVE_WARNING}) + "\n"
+        yield json.dumps({"done": True}) + "\n"
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+
 @router.post("/chat", response_model=ChatOut)
 async def chat(data: ChatIn):
+    if find_sensitive_rules(data.prompt):
+        raise HTTPException(status_code=400, detail=SENSITIVE_WARNING)
     return await service_generate_reply(data)
 
 
@@ -67,6 +89,14 @@ def _build_prompt_from_hits(question, hits):
 async def chat_stream(data: ChatIn):
     trace_id = uuid.uuid4().hex[:8]
     started = time.perf_counter()
+    sensitive_rules = find_sensitive_rules(data.prompt)
+    if sensitive_rules:
+        trace = start_chat_trace(trace_id, "[blocked: sensitive information]")
+        logger.info(
+            "trace=%s outcome=blocked_sensitive rules=%s", trace_id, sensitive_rules
+        )
+        trace.finish("blocked_sensitive", metadata={"rules": sensitive_rules})
+        return _sensitive_stream(trace_id)
     trace = start_chat_trace(trace_id, data.prompt)
 
     if find_injection_rules(data.prompt):
@@ -319,10 +349,24 @@ async def chat_document_ask(
         raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
 
     filename = file.filename or "document.txt"
+    trace_id = uuid.uuid4().hex[:8]
+    sensitive_rules = find_sensitive_rules(prompt)
+    if sensitive_rules:
+        trace = start_chat_trace(
+            trace_id,
+            "[blocked: sensitive information]",
+            current_user.email,
+            name="document-ask",
+        )
+        logger.info(
+            "trace=%s outcome=blocked_sensitive rules=%s", trace_id, sensitive_rules
+        )
+        trace.finish("blocked_sensitive", metadata={"rules": sensitive_rules})
+        return _sensitive_stream(trace_id)
     trace = start_chat_trace(
-        uuid.uuid4().hex[:8], prompt, current_user.email, name="document-ask"
+        trace_id, prompt, current_user.email, name="document-ask"
     )
-    document_text = read_document_text(filename, content)
+    document_text = redact_pii(read_document_text(filename, content))
 
     if not document_text.strip():
         trace.finish("rejected_empty")
@@ -346,8 +390,11 @@ async def chat_document_ask(
                 yield line
                 continue
             if payload.get("response"):
+                payload["response"] = redact_pii(payload["response"])
                 full_answer += payload["response"]
-            yield line
+                yield json.dumps(payload) + "\n"
+            else:
+                yield line
         generation.end(output=full_answer)
         trace.finish("answered", output=full_answer)
 
@@ -393,7 +440,10 @@ async def chat_feedback(
         f"feedback_{data.rating}",
         data.trace_id,
         current_user.email,
-        {"question": data.question[:500], "answer": data.answer[:1000]},
+        {
+            "question": redact_pii(data.question[:500]),
+            "answer": redact_pii(data.answer[:1000]),
+        },
     )
     logger.info("feedback trace=%s rating=%s", data.trace_id, data.rating)
     return {"status": "recorded"}
