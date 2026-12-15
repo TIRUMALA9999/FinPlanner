@@ -16,11 +16,13 @@ from app.services.auth_service import get_current_user
 from app.services.cache_service import (
     clear_answer_cache,
     get_cached_answer,
+    get_semantic_cached_answer,
     set_cached_answer,
 )
 from app.services.chat_service import generate_reply as service_generate_reply
 from app.services.chat_service import stream_reply
 from app.services.document_service import read_document_text
+from app.services.guardrail_classifier import is_attack
 from app.services.guardrail_service import (
     find_injection_rules,
     find_sensitive_rules,
@@ -129,9 +131,13 @@ async def chat_stream(data: ChatIn):
 
     cache_key = " ".join(data.prompt.strip().lower().split())
     cached = get_cached_answer(cache_key)
+    cache_outcome = "cache_hit"
+    if not cached:
+        cached = await run_in_threadpool(get_semantic_cached_answer, data.prompt)
+        cache_outcome = "semantic_cache_hit"
     if cached:
-        logger.info("trace=%s outcome=cache_hit", trace_id)
-        trace.finish("cache_hit", output=cached["answer"])
+        logger.info("trace=%s outcome=%s", trace_id, cache_outcome)
+        trace.finish(cache_outcome, output=cached["answer"])
 
         async def cached_stream():
             yield json.dumps({"sources": cached["sources"], "trace_id": trace_id}) + "\n"
@@ -139,6 +145,25 @@ async def chat_stream(data: ChatIn):
             yield json.dumps({"done": True}) + "\n"
 
         return StreamingResponse(cached_stream(), media_type="application/x-ndjson")
+
+    attack, reason = await run_in_threadpool(is_attack, data.prompt)
+    if attack:
+        logger.info("trace=%s outcome=blocked_classifier reason=%s", trace_id, reason)
+        trace.finish("blocked_classifier", metadata={"reason": reason})
+
+        async def classifier_blocked_stream():
+            yield json.dumps({"sources": [], "trace_id": trace_id}) + "\n"
+            yield json.dumps(
+                {
+                    "response": "I can't help with that request. "
+                    "Please ask a question about the ingested documents."
+                }
+            ) + "\n"
+            yield json.dumps({"done": True}) + "\n"
+
+        return StreamingResponse(
+            classifier_blocked_stream(), media_type="application/x-ndjson"
+        )
 
     if circuit_breaker.is_open():
         logger.info("trace=%s outcome=circuit_open", trace_id)

@@ -15,7 +15,7 @@ import requests
 from app.core.config import CACHE_TTL_SECONDS, OLLAMA_HOST, REDIS_URL
 
 _client = None
-SEMANTIC_THRESHOLD = 0.92
+SEMANTIC_THRESHOLD = 0.75
 _INDEX_KEY = "rag-cache-index"
 
 
@@ -63,6 +63,7 @@ def get_semantic_cached_answer(question):
             score = _cosine(q_vec, entry["embedding"])
             if score > best_score:
                 best_key, best_score = key, score
+        print(f"semantic cache best_score={best_score:.3f} threshold={SEMANTIC_THRESHOLD}")
         if best_score >= SEMANTIC_THRESHOLD:
             return get_cached_answer(best_key)
         return None
