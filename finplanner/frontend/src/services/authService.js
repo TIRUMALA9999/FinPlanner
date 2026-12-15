@@ -20,3 +20,16 @@ export function getAuthHeaders() {
 export function logout() {
   localStorage.removeItem("token");
 }
+
+// Milliseconds until the JWT expires. 0 = already expired / no token.
+export function msUntilExpiry() {
+  const token = localStorage.getItem("token");
+  if (!token) return 0;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    if (!payload.exp) return 0;
+    return payload.exp * 1000 - Date.now();
+  } catch {
+    return 0;
+  }
+}
