@@ -6,6 +6,7 @@ import Transactions from "./pages/Transactions";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Agents from "./pages/Agents";
+import KnowledgeBase from "./pages/KnowledgeBase";
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
               path="/agents"
               element={<Agents/>}
             />
+            <Route path="/knowledge-base" element={<KnowledgeBase />} />
             
             <Route
               path="*"

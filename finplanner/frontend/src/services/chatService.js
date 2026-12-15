@@ -101,3 +101,20 @@ export async function sendFeedback(traceId, rating, question, answer) {
   if (!res.ok) throw new Error(await errorMessage(res));
   return res.json();
 }
+
+export async function listDocuments() {
+  const res = await fetch(`${API_BASE}/api/chat/documents`, {
+    headers: { ...getAuthHeaders() },
+  });
+  if (!res.ok) throw new Error(await errorMessage(res));
+  return res.json();
+}
+
+export async function deleteDocument(filename) {
+  const res = await fetch(
+    `${API_BASE}/api/chat/document/${encodeURIComponent(filename)}`,
+    { method: "DELETE", headers: { ...getAuthHeaders() } }
+  );
+  if (!res.ok) throw new Error(await errorMessage(res));
+  return res.json();
+}

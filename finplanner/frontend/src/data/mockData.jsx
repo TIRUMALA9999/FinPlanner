@@ -104,4 +104,7 @@ export const menuItems = [
   { label: "Calendar", path: "/calendar", icon: <FiCalendar /> },
   { label: "Company and users", path: "/company", icon: <FiUsers /> },
   { label: "AI Agents", path: "/Agents", icon: <FaRobot /> },
+  {label: "Knowledge Base", path: "/knowledge-base", icon: <FiFileText /> },
 ];
+
+
