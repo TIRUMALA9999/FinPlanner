@@ -8,6 +8,7 @@ import { getDashboardData } from "../services/dashboardService";
 export default function MainLayout() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
     getDashboardData()
@@ -20,9 +21,9 @@ export default function MainLayout() {
   return (
     <DashboardContext.Provider value={{ data, totalBalance, error }}>
       <div className="app-shell">
-        <Header />
+        <Header onMenuClick={() => setSidebarOpen((open) => !open)} />
         <div className="app-layout">
-          <Sidebar />
+          {sidebarOpen && <Sidebar />}
           <Outlet />
         </div>
       </div>

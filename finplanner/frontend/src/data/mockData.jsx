@@ -9,6 +9,7 @@ import {
   FiBarChart2,
   FiCalendar,
   FiUsers,
+  FiHome
 } from "react-icons/fi";
 
 import { FaRobot } from "react-icons/fa6";
@@ -94,6 +95,7 @@ export const TAG_STYLES = {
 };
 
 export const menuItems = [
+  { label: "Home", path: "/", icon: <FiHome /> },
   {
     label: "Transactions",
     path: "/transactions",
