@@ -4,6 +4,7 @@ import Dashboard from "./pages/Dashboard";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Transactions from "./pages/Transactions";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Agents from "./pages/Agents";
 import KnowledgeBase from "./pages/KnowledgeBase";
@@ -13,37 +14,18 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/transactions" element={<Transactions />} />
-            <Route
-              path="/invoices"
-              element={<PlaceholderPage title="Invoices" />}
-            />
-            <Route
-              path="/reports"
-              element={<PlaceholderPage title="Reports" />}
-            />
-            <Route
-              path="/calendar"
-              element={<PlaceholderPage title="Calendar" />}
-            />
-            <Route
-              path="/company"
-              element={<PlaceholderPage title="Company and users" />}
-            />
-
-            <Route
-              path="/agents"
-              element={<Agents/>}
-            />
+            <Route path="/invoices" element={<PlaceholderPage title="Invoices" />} />
+            <Route path="/reports" element={<PlaceholderPage title="Reports" />} />
+            <Route path="/calendar" element={<PlaceholderPage title="Calendar" />} />
+            <Route path="/company" element={<PlaceholderPage title="Company and users" />} />
+            <Route path="/agents" element={<Agents />} />
             <Route path="/knowledge-base" element={<KnowledgeBase />} />
-            
-            <Route
-              path="*"
-              element={<PlaceholderPage title="Page not found" />}
-            />
+            <Route path="*" element={<PlaceholderPage title="Page not found" />} />
           </Route>
         </Route>
       </Routes>

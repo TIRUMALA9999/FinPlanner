@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { login } from "../services/authService";
 
 export default function Login() {
@@ -28,6 +28,7 @@ export default function Login() {
         <button type="submit">Login</button>
       </form>
       {error && <p>{error}</p>}
+      <p>New here? <Link to="/register">Create account</Link></p>
     </div>
   );
 }
