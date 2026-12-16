@@ -2,18 +2,33 @@ import { useEffect, useState } from "react";
 import { FiPlus, FiTrash2, FiX } from "react-icons/fi";
 import { getTransactions, createTransaction, deleteTransaction } from "../services/transactionService";
 import { formatCurrency } from "../utils/formatCurrency";
+import { useDashboard } from "../context/DashboardContext";
+
+// Calendar "2026-12-16" -> previous format "16/12/26"
+function todayISO() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function toDisplayDate(isoDate) {
+  const [y, m, d] = isoDate.split("-");
+  return `${d}/${m}/${y.slice(2)}`;
+}
 
 export default function Transactions() {
+  const { refreshDashboard } = useDashboard();
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(todayISO);
   const [amount, setAmount] = useState("");
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
   const [formError, setFormError] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState(1);
@@ -46,9 +61,16 @@ export default function Transactions() {
     e.preventDefault();
     setSaving(true);
     try {
-      await createTransaction({ date, amount: Number(amount), name, tag, accountId: 1 });
+      await createTransaction({
+        date: toDisplayDate(date),
+        amount: Number(amount),
+        name,
+        tag,
+        accountId: 1,
+      });
       await load();
-      setDate(""); setAmount(""); setName(""); setTag("");
+      await refreshDashboard();
+      setDate(todayISO()); setAmount(""); setName(""); setTag("");
       setFormError(null);
       setShowModal(false);
       setToast("✅ Transaction added");
@@ -61,12 +83,19 @@ export default function Transactions() {
 
   async function handleDeleteRow(tx) {
     if (!window.confirm(`Delete "${tx.name}" (${formatCurrency(tx.amount)})?`)) return;
+    setDeletingId(tx.id);
+    setTransactions((prev) => prev.filter((t) => t.id !== tx.id));
     try {
       await deleteTransaction(Number(tx.id));
       await load();
+      await refreshDashboard();
       setToast("🗑️ Transaction deleted");
     } catch (err) {
+      await load();
+      await refreshDashboard();
       setToast("❌ Transaction delete avvaledhu");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -132,7 +161,7 @@ export default function Transactions() {
                     <td><span className="tag">{tx.tag}</span></td>
                     <td className={`num ${tx.amount >= 0 ? "positive" : "negative"}`}>{formatCurrency(tx.amount)}</td>
                     <td className="actions">
-                      <button className="icon-btn danger" title="Delete transaction" aria-label={`Delete ${tx.name}`} onClick={() => handleDeleteRow(tx)}>
+                      <button className="icon-btn danger" title="Delete transaction" aria-label={`Delete ${tx.name}`} disabled={deletingId === tx.id} onClick={() => handleDeleteRow(tx)}>
                         <FiTrash2 />
                       </button>
                     </td>
@@ -153,7 +182,7 @@ export default function Transactions() {
             </div>
             <div className="field">
               <label>Date</label>
-              <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="Date (dd/mm/yy)" required autoFocus />
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required autoFocus />
             </div>
             <div className="field">
               <label>Amount (€)</label>
@@ -165,7 +194,7 @@ export default function Transactions() {
             </div>
             <div className="field">
               <label>Tag</label>
-              <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="Stocks, Supplier, Subscription..." required />
+              <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="e.g. Stocks, Supplier, Subscription" required />
             </div>
             {formError && <p className="form-error">{formError}</p>}
             <div className="modal-actions">

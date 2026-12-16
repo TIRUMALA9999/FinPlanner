@@ -2,7 +2,10 @@ import { getAuthHeaders } from "./authService";
 import { API_BASE } from "../config";
 
 export async function getDashboardData() {
-  const res = await fetch(`${API_BASE}/api/dashboard`, {headers: getAuthHeaders()});
+  const res = await fetch(`${API_BASE}/api/dashboard`, {
+    headers: getAuthHeaders(),
+    cache: "no-store",
+  });
   if (!res.ok) {
     throw new Error("Failed to load dashboard");
   }
@@ -16,13 +19,3 @@ export async function getDashboardData() {
     quickAccess: data.quickAccess,
   };
 }
-
-/*export async function getAccounts() {
-  await delay(300);
-  return accounts;
-}
-
-export async function getUpcomingTransactions() {
-  await delay(300);
-  return upcomingTransactions;
-}*/

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -10,16 +10,21 @@ export default function MainLayout() {
   const [error, setError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  useEffect(() => {
-    getDashboardData()
-      .then(setData)
-      .catch((e) => setError(e.message));
+  const refreshDashboard = useCallback(async () => {
+    try {
+      const fresh = await getDashboardData();
+      setData(fresh);
+    } catch (e) {
+      setError(e.message);
+    }
   }, []);
+
+  useEffect(() => { refreshDashboard(); }, [refreshDashboard]);
 
   const totalBalance = data ? data.totalBalance : 0;
 
   return (
-    <DashboardContext.Provider value={{ data, totalBalance, error }}>
+    <DashboardContext.Provider value={{ data, totalBalance, error, refreshDashboard }}>
       <div className="app-shell">
         <Header onMenuClick={() => setSidebarOpen((open) => !open)} />
         <div className="app-layout">

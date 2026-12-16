@@ -2,7 +2,10 @@ import { getAuthHeaders } from "./authService";
 import { API_BASE } from "../config";
 
 export async function getTransactions(page = 1, limit = 10) {
-  const res = await fetch(`${API_BASE}/api/transactions?page=${page}&limit=${limit}`,{headers: getAuthHeaders(),});
+  const res = await fetch(`${API_BASE}/api/transactions?page=${page}&limit=${limit}`, {
+    headers: getAuthHeaders(),
+    cache: "no-store",
+  });
   if (!res.ok) {
     throw new Error("Failed to fetch transactions");
   }
