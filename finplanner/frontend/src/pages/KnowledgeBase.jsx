@@ -46,7 +46,7 @@ const visible = documents.filter((d) => [d.filename, d.uploaded_by].join(" ").to
 return (
   <div className="kb-page">
     <div className="page-header">
-      <div><h1>Knowledge Base</h1><p className="page-subtitle">Documents in OpenSearch for the RAG chatbot</p></div>
+      <div><h1>Knowledge Base</h1><p className="page-subtitle">Documents in OpenSearch for the AI chatbot</p></div>
       <button className="btn-ghost" onClick={loadDocuments} disabled={loading}><FiRefreshCw /> Refresh</button>
     </div>
     <div className="stat-row">
@@ -55,14 +55,29 @@ return (
       <div className="stat-card"><div className="stat-value">{documents.length ? Math.round(totalChunks / documents.length) : 0}</div><div className="stat-label">Avg chunks / document</div></div>
     </div>
     <div className="ingestion-section">
-      <h3><FiUpload /> Document Ingestion Pipeline</h3>
-      <p>Chunked, embedded, and stored in OpenSearch.</p>
-      <input type="file" ref={ingestInputRef} onChange={(e) => setIngestFile(e.target.files[0] || null)}
-        accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm" />
-      <button onClick={handleIngest} disabled={!ingestFile || uploading}>{uploading ? "Ingesting..." : "Upload & Ingest"}</button>
-      {uploadStatus && <p>{uploadStatus}</p>}
+      <div className="ingestion-head">
+        <h3><FiUpload /> Document Ingestion Pipeline</h3>
+        <p>Chunked, embedded, and stored in OpenSearch. Max 10 MB.</p>
+      </div>
+      <div className="upload-row">
+        <label className={`dropzone ${ingestFile ? "has-file" : ""}`}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); setIngestFile(e.dataTransfer.files[0] || null); }}>
+          <FiUpload className="dropzone-icon" />
+          <span className="dropzone-text">
+            {ingestFile ? <strong>{ingestFile.name}</strong> : <><strong>Choose a file</strong> or drag &amp; drop it here</>}
+            <small>PDF, DOCX, CSV, XLSX, PPTX, images, audio, video and more</small>
+          </span>
+          <input type="file" ref={ingestInputRef} hidden onChange={(e) => setIngestFile(e.target.files[0] || null)}
+            accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm" />
+        </label>
+        <button className="btn-primary upload-btn" onClick={handleIngest} disabled={!ingestFile || uploading}>
+          <FiUpload /> {uploading ? "Ingesting..." : "Upload & Ingest"}
+        </button>
+      </div>
+      {uploadStatus && <p className="upload-status">{uploadStatus}</p>}
     </div>
-    <div className="table-card">
+    <div className="table-card kb-table-card">
       <div className="table-toolbar">
         <input className="table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 Search documents..." />
         <span className="page-subtitle">{visible.length} shown</span>

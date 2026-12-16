@@ -2,8 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { FiMic, FiPaperclip, FiSend } from "react-icons/fi";
 import { FaRobot } from "react-icons/fa6";
 import { askDocument, sendFeedback, streamChat } from "../services/chatService";
+
+const STORAGE_KEY = "finplanner-chat-messages";
+
+function loadMessages() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Agents() {
-const [messages, setMessages] = useState([]);
+const [messages, setMessages] = useState(loadMessages);
 const [prompt, setPrompt] = useState("");
 const [loading, setLoading] = useState(false);
 const [waiting, setWaiting] = useState(false);
@@ -16,6 +27,13 @@ useEffect(() => {
   const box = messagesBoxRef.current;
   if (box) box.scrollTop = box.scrollHeight;
 }, [messages, waiting]);
+useEffect(() => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+}, [messages]);
+function handleClear() {
+  setMessages([]);
+  localStorage.removeItem(STORAGE_KEY);
+}
 function handleMic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return alert("Voice input needs Chrome.");
@@ -65,9 +83,8 @@ async function handleFeedback(message, rating) {
 return (
   <div className="agents-page">
     <div className="chat-hero">
-      <div className="chat-hero-icon"><FaRobot /></div>
-      <div><h2>RAG Chatbot</h2><p>Ask about your documents · answers cite sources</p></div>
-      <button className="chat-clear" onClick={() => setMessages([])} disabled={!messages.length}>Clear</button>
+      <div><h2>AI Chatbot</h2><p>Ask about your documents · answers cite sources</p></div>
+      <button className="chat-clear" onClick={handleClear} disabled={!messages.length}>Clear</button>
     </div>
     <div className="chat-messages" ref={messagesBoxRef}>
       {!messages.length && !waiting && (

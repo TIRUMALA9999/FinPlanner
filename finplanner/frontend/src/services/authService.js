@@ -30,8 +30,26 @@ export function getAuthHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+// Exchange the current (still valid) token for a fresh one.
+// Returns true on success, false if the session is no longer valid.
+export async function refreshToken() {
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/refresh`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    localStorage.setItem("token", data.access_token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function logout() {
   localStorage.removeItem("token");
+  localStorage.removeItem("lastActivity");
 }
 
 // Milliseconds until the JWT expires. 0 = already expired / no token.

@@ -19,13 +19,12 @@ export default function App() {
           <Route element={<MainLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/transactions" element={<Transactions />} />
-            <Route path="/invoices" element={<PlaceholderPage title="Invoices" />} />
-            <Route path="/reports" element={<PlaceholderPage title="Reports" />} />
-            <Route path="/calendar" element={<PlaceholderPage title="Calendar" />} />
-            <Route path="/company" element={<PlaceholderPage title="Company and users" />} />
             <Route path="/agents" element={<Agents />} />
             <Route path="/knowledge-base" element={<KnowledgeBase />} />
-            <Route path="*" element={<PlaceholderPage title="Page not found" />} />
+            <Route
+              path="*"
+              element={<PlaceholderPage title="Page not found" />}
+            />
           </Route>
         </Route>
       </Routes>

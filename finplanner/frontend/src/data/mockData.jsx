@@ -1,14 +1,9 @@
-
-
 import {
   FiCreditCard,
   FiFolder,
   FiTrendingUp,
   FiPieChart,
   FiFileText,
-  FiBarChart2,
-  FiCalendar,
-  FiUsers,
   FiHome
 } from "react-icons/fi";
 
@@ -101,12 +96,6 @@ export const menuItems = [
     path: "/transactions",
     icon: <span className="euro-icon">€</span>,
   },
-  { label: "Invoices", path: "/invoices", icon: <FiFileText /> },
-  { label: "Reports", path: "/reports", icon: <FiBarChart2 /> },
-  { label: "Calendar", path: "/calendar", icon: <FiCalendar /> },
-  { label: "Company and users", path: "/company", icon: <FiUsers /> },
   { label: "AI Agents", path: "/Agents", icon: <FaRobot /> },
   {label: "Knowledge Base", path: "/knowledge-base", icon: <FiFileText /> },
 ];
-
-
