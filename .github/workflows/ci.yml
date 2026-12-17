@@ -153,3 +153,35 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
+
+  publish:
+    runs-on: ubuntu-latest
+    needs: [sonar, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: finplanner/backend
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-backend:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-backend:latest
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: finplanner/frontend
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-frontend:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-frontend:latest
