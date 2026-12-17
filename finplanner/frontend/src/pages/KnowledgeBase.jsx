@@ -17,7 +17,7 @@ async function loadDocuments() {
   catch (e) { setError(e.message); } finally { setLoading(false); }
 }
 // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount
-useEffect(() => { loadDocuments(); }, []);
+useEffect(() => { void loadDocuments(); }, []);
 useEffect(() => {
   if (!toast) return;
   const t = setTimeout(() => setToast(""), 3000);
