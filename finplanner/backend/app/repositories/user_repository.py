@@ -22,5 +22,5 @@ def insert_user(data: dict) -> dict:
     users = list_users()
     next_id = max([u["id"] for u in users], default=0) + 1
     data["id"] = next_id
-    client.index(index=INDEX, id=next_id, body=data)
+    client.index(index=INDEX, id=next_id, body=data, refresh="wait_for")
     return data
