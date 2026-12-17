@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { login } from "../services/authService";
+import { login, saveToken } from "../services/authService";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -12,7 +12,7 @@ export default function Login() {
     e.preventDefault();
     try {
       const data = await login(email, password);
-      localStorage.setItem("token", data.access_token);
+      saveToken(data.access_token);
       navigate("/");
     } catch {
       setError("Invalid email or password");

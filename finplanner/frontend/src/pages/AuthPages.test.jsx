@@ -8,6 +8,7 @@ import { login, register } from '../services/authService'
 vi.mock('../services/authService', () => ({
   login: vi.fn(),
   register: vi.fn(),
+  saveToken: vi.fn((token) => localStorage.setItem('token', token)),
 }))
 
 function renderPage(path) {

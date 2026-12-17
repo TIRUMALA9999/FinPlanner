@@ -36,6 +36,10 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
+def _safe_log(value) -> str:
+    """Strip newlines so user input cannot forge extra log lines."""
+    return str(value).replace("\r", " ").replace("\n", " ")
+
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 MAX_ASK_CHARS = 12000  # direct-ask context limit, no chunking
 
@@ -334,7 +338,7 @@ async def chat_document(
 
     matched_rules = find_injection_rules(document_text)
     if matched_rules:
-        logger.info("ingestion outcome=rejected_guardrail file=%s rules=%s", filename, matched_rules)
+        logger.info("ingestion outcome=rejected_guardrail file=%s rules=%s", _safe_log(filename), matched_rules)
         trace.finish("rejected_guardrail", metadata={"rules": matched_rules})
         audit_service.record(
             "rejected_guardrail", filename, current_user.email, {"rules": matched_rules}
@@ -356,7 +360,7 @@ async def chat_document(
     chunks = await run_in_threadpool(
         index_document, filename, document_text, current_user.email
     )
-    logger.info("ingestion outcome=indexed file=%s chunks=%s", filename, chunks)
+    logger.info("ingestion outcome=indexed file=%s chunks=%s", _safe_log(filename), chunks)
     trace.finish("indexed", metadata={"chunks_indexed": chunks})
     audit_service.record(
         "upload", filename, current_user.email, {"chunks_indexed": chunks}
@@ -441,8 +445,8 @@ async def delete_document(
     clear_answer_cache()
     logger.info(
         "deletion outcome=deleted file=%s chunks=%s by=%s",
-        filename, deleted, current_user.email,
-    )
+        _safe_log(filename), deleted, _safe_log(current_user.email),
+        )
     audit_service.record(
         "delete", filename, current_user.email, {"chunks_deleted": deleted}
     )

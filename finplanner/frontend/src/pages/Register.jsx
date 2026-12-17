@@ -33,7 +33,7 @@ export default function Register() {
     <div className="login-page">
       <h1>Create account</h1>
       <form onSubmit={handleSubmit}>
-        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" required autoFocus />
+        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" required />
         <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" required />
         <input value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm password" type="password" required />
         <button type="submit" disabled={saving}>{saving ? "Creating..." : "Register"}</button>

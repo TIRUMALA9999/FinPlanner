@@ -59,19 +59,19 @@ describe('register', () => {
 
 describe('refreshToken', () => {
   it('saves the new token and returns true', async () => {
-    localStorage.setItem('token', 'old-token')
+    localStorage.setItem('token', 'old.header.signature')
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ access_token: 'new-token' }),
+        json: async () => ({ access_token: 'new.header.signature' }),
       }),
     )
 
     const ok = await refreshToken()
 
     expect(ok).toBe(true)
-    expect(localStorage.getItem('token')).toBe('new-token')
+    expect(localStorage.getItem('token')).toBe('new.header.signature')
   })
 
   it('returns false when the session is invalid', async () => {

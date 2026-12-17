@@ -46,7 +46,7 @@ export default function Transactions() {
   }
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, []);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 3000);
@@ -175,27 +175,27 @@ export default function Transactions() {
       </div>
 
       {showModal && (
-        <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
+        <div className="modal-backdrop">
+          <form className="modal" onSubmit={handleSubmit}>
             <div className="page-header">
               <h2>Add Transaction</h2>
               <button type="button" className="icon-btn" title="Close" onClick={() => setShowModal(false)}><FiX /></button>
             </div>
             <div className="field">
-              <label>Date</label>
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required autoFocus />
+              <label htmlFor="tx-date">Date</label>
+              <input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
             </div>
             <div className="field">
-              <label>Amount (€)</label>
-              <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 250 or -90" type="number" required />
+              <label htmlFor="tx-amount">Amount (€)</label>
+              <input id="tx-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 250 or -90" type="number" required />
             </div>
             <div className="field">
-              <label>Company Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Company Name" required />
+              <label htmlFor="tx-name">Company Name</label>
+              <input id="tx-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Company Name" required />
             </div>
             <div className="field">
-              <label>Tag</label>
-              <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="e.g. Stocks, Supplier, Subscription" required />
+              <label htmlFor="tx-tag">Tag</label>
+              <input id="tx-tag" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="e.g. Stocks, Supplier, Subscription" required />
             </div>
             {formError && <p className="form-error">{formError}</p>}
             <div className="modal-actions">

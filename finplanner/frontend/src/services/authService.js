@@ -1,5 +1,14 @@
 import { API_BASE } from "../config";
 
+const JWT_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+export function saveToken(token) {
+  if (typeof token !== "string" || !JWT_PATTERN.test(token)) {
+    throw new Error("Invalid token received from server");
+  }
+  localStorage.setItem("token", token);
+}
+
 export async function login(email, password) {
   const res = await fetch(`${API_BASE}/api/auth/login`, {
     method: "POST",
@@ -40,7 +49,7 @@ export async function refreshToken() {
     });
     if (!res.ok) return false;
     const data = await res.json();
-    localStorage.setItem("token", data.access_token);
+    saveToken(data.access_token);
     return true;
   } catch {
     return false;
