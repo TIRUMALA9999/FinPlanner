@@ -6,7 +6,6 @@ from fastapi import HTTPException
 from app.repositories import document_repository
 from app.services import document_service
 
-
 # ---------- read_document_text ----------
 
 def test_read_txt():

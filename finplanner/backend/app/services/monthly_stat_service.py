@@ -1,7 +1,3 @@
-from app.repositories.monthly_stat_repository import list_monthly_stats
-from app.schemas.monthly_stat import MonthlyStatOut
-
-
 from app.schemas.monthly_stat import MonthlyStatOut
 from app.services.transaction_service import get_transactions
 

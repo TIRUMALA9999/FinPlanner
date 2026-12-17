@@ -6,7 +6,6 @@ SDK pin: uv add "langfuse>=2,<3"  (v2 server needs SDK v2)
 """
 
 import logging
-from typing import Any, Dict, List, Optional
 
 from app.core.config import LANGFUSE_HOST, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY
 from app.services.guardrail_service import redact_pii

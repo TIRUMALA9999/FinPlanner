@@ -19,6 +19,7 @@ export default function MainLayout() {
     }
   }, []);
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount
   useEffect(() => { refreshDashboard(); }, [refreshDashboard]);
 
   const totalBalance = data ? data.totalBalance : 0;

@@ -38,13 +38,14 @@ export default function Transactions() {
     try {
       const data = await getTransactions(1, 100);
       setTransactions(data);
-    } catch (err) {
+    } catch {
       setError("Transactions load avvaledhu");
     } finally {
       setLoading(false);
     }
   }
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount
   useEffect(() => { load(); }, []);
   useEffect(() => {
     if (!toast) return;
@@ -74,7 +75,7 @@ export default function Transactions() {
       setFormError(null);
       setShowModal(false);
       setToast("✅ Transaction added");
-    } catch (err) {
+    } catch {
       setFormError("Transaction save avvaledhu");
     } finally {
       setSaving(false);
@@ -90,7 +91,7 @@ export default function Transactions() {
       await load();
       await refreshDashboard();
       setToast("🗑️ Transaction deleted");
-    } catch (err) {
+    } catch {
       await load();
       await refreshDashboard();
       setToast("❌ Transaction delete avvaledhu");

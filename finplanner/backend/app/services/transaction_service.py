@@ -1,7 +1,18 @@
 from fastapi import HTTPException
 from opensearchpy import NotFoundError
-from app.repositories.transaction_repository import delete_transaction as repo_delete_transaction, insert_transaction, list_transactions, update_transaction as repo_update_transaction
+
+from app.repositories.transaction_repository import (
+    delete_transaction as repo_delete_transaction,
+)
+from app.repositories.transaction_repository import (
+    insert_transaction,
+    list_transactions,
+)
+from app.repositories.transaction_repository import (
+    update_transaction as repo_update_transaction,
+)
 from app.schemas.transaction import TransactionIn, TransactionOut
+
 
 def get_transactions(page: int = 1, limit: int = 10):
     transactions = list_transactions(page=page, limit=limit)

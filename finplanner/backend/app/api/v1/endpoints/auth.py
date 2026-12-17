@@ -4,9 +4,9 @@ from app.schemas.user import Token, UserIn, UserOut
 from app.services.auth_service import (
     create_access_token,
     get_current_user,
-    login_user as service_login_user,
-    register_user as service_register_user,
 )
+from app.services.auth_service import login_user as service_login_user
+from app.services.auth_service import register_user as service_register_user
 
 router = APIRouter()
 

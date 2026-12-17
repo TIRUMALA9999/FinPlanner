@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      opensearch:
+        image: opensearchproject/opensearch:2
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -sf http://localhost:9200"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SECRET_KEY: ci-test-secret-key-at-least-32-bytes-long
+      OPENSEARCH_HOST: http://localhost:9200
+    defaults:
+      run:
+        working-directory: finplanner/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install dependencies
+        run: uv sync --dev
+      - name: Lint (Ruff)
+        run: uv run ruff check app tests
+      - name: Tests + coverage gate 75%
+        run: uv run pytest tests -q --cov=app --cov-fail-under=75
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: finplanner/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: finplanner/frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Tests + coverage
+        run: npx vitest run --coverage
+      - name: Build
+        run: npm run build

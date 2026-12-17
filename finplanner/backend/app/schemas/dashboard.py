@@ -1,8 +1,8 @@
 from pydantic import BaseModel
 
 from app.schemas.account import AccountOut
-from app.schemas.transaction import TransactionOut
 from app.schemas.monthly_stat import MonthlyStatOut
+from app.schemas.transaction import TransactionOut
 
 
 class DashboardOut(BaseModel):

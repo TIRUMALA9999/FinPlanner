@@ -8,7 +8,6 @@ from fastapi import HTTPException
 from app.schemas.chat import ChatIn
 from app.services import chat_service, rag_service
 
-
 # ---------- rerank ----------
 
 def test_rerank_empty_chunks():

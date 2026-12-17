@@ -1,12 +1,14 @@
-import bcrypt
-from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2PasswordBearer
-from app.repositories.user_repository import get_user_by_email, insert_user
-from app.schemas.user import UserIn, UserOut, Token
-import jwt
 from datetime import datetime, timedelta, timezone
 
-from app.core.config import ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, SECRET_KEY
+import bcrypt
+import jwt
+from fastapi import Depends, HTTPException
+from fastapi.security import OAuth2PasswordBearer
+
+from app.core.config import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
+from app.repositories.user_repository import get_user_by_email, insert_user
+from app.schemas.user import Token, UserIn, UserOut
+
 
 def hash_password(password: str) -> str:
     hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())

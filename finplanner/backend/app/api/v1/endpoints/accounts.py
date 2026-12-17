@@ -1,7 +1,13 @@
 from fastapi import APIRouter
 
 from app.schemas.account import AccountIn, AccountOut
-from app.services.account_service import create_account, delete_account, get_account, get_accounts, update_account
+from app.services.account_service import (
+    create_account,
+    delete_account,
+    get_account,
+    get_accounts,
+    update_account,
+)
 
 router = APIRouter()
 

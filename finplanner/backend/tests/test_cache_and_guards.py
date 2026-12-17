@@ -1,9 +1,12 @@
 import json
 from unittest.mock import MagicMock, patch
 
-from app.services import audit_service, cache_service, circuit_breaker
-from app.services import guardrail_classifier
-
+from app.services import (
+    audit_service,
+    cache_service,
+    circuit_breaker,
+    guardrail_classifier,
+)
 
 # ---------- cache_service ----------
 

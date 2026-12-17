@@ -1,8 +1,14 @@
 from fastapi import HTTPException
 from opensearchpy import NotFoundError
-from app.schemas.account import AccountIn, AccountOut
-from app.repositories.account_repository import create_account as repo_create_account, delete_account as repo_delete_account, get_account as repo_get_account, list_accounts as repo_list_accounts, update_account as repo_update_account
+
+from app.repositories.account_repository import create_account as repo_create_account
+from app.repositories.account_repository import delete_account as repo_delete_account
+from app.repositories.account_repository import get_account as repo_get_account
+from app.repositories.account_repository import list_accounts as repo_list_accounts
+from app.repositories.account_repository import update_account as repo_update_account
 from app.repositories.transaction_repository import sum_transactions_by_account
+from app.schemas.account import AccountIn, AccountOut
+
 
 def get_accounts(page: int = 1, limit: int = 10) -> list[AccountOut]:
     accounts = repo_list_accounts(page=page, limit=limit)
