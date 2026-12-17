@@ -16,7 +16,7 @@ INDEXES = ["users", "accounts", "transactions", "monthly_stats"]
 @pytest.fixture(scope="session", autouse=True)
 def ensure_indexes():
     """Fresh OpenSearch (CI) has no indexes; local already has them."""
-    body = {"mappings": {"properties": {"id": {"type": "long"}}}}
+    body = {"mappings": {"properties": {"id": {"type": "long"},"email": {"type": "keyword"},}}}
     for index in INDEXES:
         if not opensearch_client.indices.exists(index=index):
             opensearch_client.indices.create(index=index, body=body)
