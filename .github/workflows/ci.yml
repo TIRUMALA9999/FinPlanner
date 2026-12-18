@@ -180,6 +180,8 @@ jobs:
           context: finplanner/backend
           platforms: linux/amd64,linux/arm64
           push: true
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-backend:${{ github.sha }}
             ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-backend:latest
@@ -190,6 +192,8 @@ jobs:
           context: finplanner/frontend
           platforms: linux/amd64,linux/arm64
           push: true
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-frontend:${{ github.sha }}
             ${{ secrets.DOCKERHUB_USERNAME }}/finplanner-frontend:latest
