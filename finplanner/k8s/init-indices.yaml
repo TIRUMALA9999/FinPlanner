@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init-indices
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: init
+          image: curlimages/curl:latest
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              OS=http://opensearch:9200
+              echo "Waiting for OpenSearch..."
+              until curl -sf $OS > /dev/null; do sleep 2; done
+
+              for idx in users accounts transactions monthly_stats; do
+                curl -sf -X PUT "$OS/$idx" -H 'Content-Type: application/json' -d '{
+                  "mappings": {
+                    "properties": {
+                      "id": { "type": "long" },
+                      "email": { "type": "keyword" }
+                    }
+                  }
+                }' || echo "$idx already exists"
+                echo ""
+              done
+
+              curl -sf -X PUT "$OS/accounts/_doc/1?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":1,"name":"Bank Account","balance":0}'
+              echo ""
+              curl -sf -X PUT "$OS/accounts/_doc/2?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":2,"name":"Savings","balance":0}'
+              echo ""
+              curl -sf -X PUT "$OS/accounts/_doc/3?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":3,"name":"Cash","balance":0}'
+              echo ""
+              curl -sf -X PUT "$OS/accounts/_doc/4?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":4,"name":"Card","balance":0}'
+              echo ""
+
+              curl -sf -X PUT "$OS/transactions/_doc/1?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":1,"accountId":1,"date":"14/11/23","amount":2209,"name":"Seed income","tag":"Seed"}'
+              echo ""
+              curl -sf -X PUT "$OS/transactions/_doc/2?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":2,"accountId":1,"date":"15/11/23","amount":1380,"name":"Seed income","tag":"Seed"}'
+              echo ""
+              curl -sf -X PUT "$OS/transactions/_doc/3?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":3,"accountId":1,"date":"15/11/23","amount":-9590,"name":"Seed expense","tag":"Seed"}'
+              echo ""
+              curl -sf -X PUT "$OS/transactions/_doc/4?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":4,"accountId":1,"date":"16/11/23","amount":500,"name":"Seed income","tag":"Seed"}'
+              echo ""
+              curl -sf -X PUT "$OS/transactions/_doc/5?refresh=wait_for" -H 'Content-Type: application/json' -d '{"id":5,"accountId":1,"date":"17/11/23","amount":-200,"name":"Seed expense","tag":"Seed"}'
+              echo ""
+              echo "Done"

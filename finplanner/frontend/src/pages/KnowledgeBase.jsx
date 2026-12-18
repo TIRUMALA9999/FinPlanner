@@ -73,7 +73,7 @@ return (
             accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm" />
         </label>
         <button className="btn-primary upload-btn" onClick={handleIngest} disabled={!ingestFile || uploading}>
-          <FiUpload /> {uploading ? "Ingesting..." : "Upload & Ingest"}
+          <FiUpload /> {uploading ? "Ingesting..." : "Ingest"}
         </button>
       </div>
       {uploadStatus && <p className="upload-status">{uploadStatus}</p>}
