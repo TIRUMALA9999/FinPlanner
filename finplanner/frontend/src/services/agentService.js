@@ -46,6 +46,56 @@ export async function askAgent(prompt, signal) {
   return res.json();
 }
 
+export async function streamAgent(prompt, signal, onEvent) {
+  const res = await fetch(`${API_BASE}/api/agent/chat/stream`, {
+    method: "POST",
+    headers: {
+      ...getAuthHeaders(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ prompt }),
+    signal,
+  });
+
+  if (!res.ok) throw new Error(await errorMessage(res));
+  if (!res.body) throw new Error("Streaming is not supported.");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalResult = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line);
+      onEvent(event);
+      if (event.type === "done") finalResult = event.result;
+      if (event.type === "error") throw new Error(event.message);
+    }
+  }
+
+  if (buffer.trim()) {
+    const event = JSON.parse(buffer);
+    onEvent(event);
+    if (event.type === "done") finalResult = event.result;
+    if (event.type === "error") throw new Error(event.message);
+  }
+
+  if (!finalResult) {
+    throw new Error("Agent stream ended without a final result.");
+  }
+
+  return finalResult;
+}
+
 export async function getAgentMediaObjectUrl(url) {
   const res = await fetch(`${API_BASE}${url}`, {
     headers: getAuthHeaders(),

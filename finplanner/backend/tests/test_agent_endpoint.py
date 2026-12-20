@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -76,6 +77,45 @@ def test_agent_chat_returns_structured_result(auth_headers):
     mock_run.assert_called_once_with("What is my balance?")
     assert response.status_code == 200
     assert response.json() == fake_result
+
+
+def test_agent_chat_stream_returns_events(auth_headers):
+    fake_result = {
+        "response": "Your balance is 1000.",
+        "tools_used": ["get_balance"],
+        "artifacts": [],
+        "steps": 2,
+        "stopped_reason": "final_answer",
+    }
+
+    with patch(
+        "app.api.v1.endpoints.agent.run_agent",
+        return_value=fake_result,
+    ):
+        response = client.post(
+            "/api/agent/chat/stream",
+            json={"prompt": "What is my balance?"},
+            headers=auth_headers,
+        )
+
+    assert response.status_code == 200
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert events[0] == {
+        "type": "status",
+        "message": "Checking your balance...",
+    }
+    assert any(event["type"] == "token" for event in events)
+    assert events[-1]["type"] == "done"
+    assert events[-1]["result"] == fake_result
+
+
+def test_agent_chat_stream_requires_authentication():
+    response = client.post(
+        "/api/agent/chat/stream",
+        json={"prompt": "What is my balance?"},
+    )
+
+    assert response.status_code == 401
 
 
 def test_agent_media_requires_authentication():

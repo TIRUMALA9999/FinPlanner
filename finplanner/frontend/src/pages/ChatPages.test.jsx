@@ -12,6 +12,7 @@ import {
   askAgent,
   getAgentMediaObjectUrl,
   getAgentPlan,
+  streamAgent,
 } from '../services/agentService'
 
 vi.mock('../services/chatService', () => ({
@@ -27,6 +28,7 @@ vi.mock('../services/agentService', () => ({
   askAgent: vi.fn(),
   getAgentMediaObjectUrl: vi.fn(),
   getAgentPlan: vi.fn(),
+  streamAgent: vi.fn(),
 }))
 
 beforeEach(() => {
@@ -36,6 +38,13 @@ beforeEach(() => {
     requires_preview: false,
     steps: [],
     reason: 'Simple read-only request.',
+  })
+  streamAgent.mockImplementation(async (prompt, signal, onEvent) => {
+    const result = await askAgent(prompt, signal)
+    onEvent({ type: 'status', message: 'Checking your information...' })
+    onEvent({ type: 'token', text: result.response })
+    onEvent({ type: 'done', result })
+    return result
   })
 })
 
@@ -149,7 +158,7 @@ describe('AI Agent page', () => {
     )
 
     expect(await screen.findByText('Plan preview')).toBeInTheDocument()
-    expect(askAgent).not.toHaveBeenCalled()
+    expect(streamAgent).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
 
@@ -158,7 +167,7 @@ describe('AI Agent page', () => {
         'Stocks total is 2656 and balance is 168900.',
       ),
     ).toBeInTheDocument()
-    expect(askAgent).toHaveBeenCalledTimes(1)
+    expect(streamAgent).toHaveBeenCalledTimes(1)
   })
 
   it('cancels plan preview without running agent', async () => {
@@ -184,7 +193,7 @@ describe('AI Agent page', () => {
     expect(
       await screen.findByText('Plan cancelled. Nothing was run.'),
     ).toBeInTheDocument()
-    expect(askAgent).not.toHaveBeenCalled()
+    expect(streamAgent).not.toHaveBeenCalled()
   })
 
   it('renders generated audio artifact', async () => {

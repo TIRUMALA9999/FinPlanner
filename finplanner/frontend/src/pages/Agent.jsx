@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { FiMic, FiSend } from "react-icons/fi";
 import { FaRobot } from "react-icons/fa6";
 import {
-  askAgent,
   getAgentMediaObjectUrl,
   getAgentPlan,
+  streamAgent,
 } from "../services/agentService";
 
 const STORAGE_KEY = "finplanner-agent-messages";
@@ -94,6 +94,8 @@ export default function Agent() {
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [pendingPlan, setPendingPlan] = useState(null);
+  const [streamStatus, setStreamStatus] = useState("");
+  const [streamText, setStreamText] = useState("");
 
   const recognitionRef = useRef(null);
   const messagesBoxRef = useRef(null);
@@ -102,7 +104,7 @@ export default function Agent() {
   useEffect(() => {
     const box = messagesBoxRef.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [messages, loading, pendingPlan]);
+  }, [messages, loading, pendingPlan, streamStatus, streamText]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
@@ -111,6 +113,8 @@ export default function Agent() {
   function handleClear() {
     setMessages([]);
     setPendingPlan(null);
+    setStreamStatus("");
+    setStreamText("");
     localStorage.removeItem(STORAGE_KEY);
   }
 
@@ -144,12 +148,26 @@ export default function Agent() {
 
   async function executeQuestion(question) {
     setLoading(true);
+    setStreamStatus("Checking your information...");
+    setStreamText("");
 
     const controller = new AbortController();
     abortRef.current = controller;
 
     try {
-      const result = await askAgent(question, controller.signal);
+      const result = await streamAgent(
+        question,
+        controller.signal,
+        (event) => {
+          if (event.type === "status") {
+            setStreamStatus(event.message);
+          }
+          if (event.type === "token") {
+            setStreamText((previous) => previous + event.text);
+          }
+        }
+      );
+
       setMessages((previous) => [
         ...previous,
         {
@@ -174,6 +192,8 @@ export default function Agent() {
     } finally {
       abortRef.current = null;
       setLoading(false);
+      setStreamStatus("");
+      setStreamText("");
     }
   }
 
@@ -187,6 +207,7 @@ export default function Agent() {
     ]);
     setPrompt("");
     setLoading(true);
+    setStreamStatus("Preparing your request...");
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -197,6 +218,7 @@ export default function Agent() {
       if (plan.requires_preview) {
         setPendingPlan({ question, ...plan });
         setLoading(false);
+        setStreamStatus("");
         abortRef.current = null;
         return;
       }
@@ -207,6 +229,7 @@ export default function Agent() {
           { role: "agent", text: "Agent request cancelled." },
         ]);
         setLoading(false);
+        setStreamStatus("");
         abortRef.current = null;
         return;
       }
@@ -365,12 +388,16 @@ export default function Agent() {
               <FaRobot />
             </div>
             <div className="chat-agent">
-              <p className="chat-text">Agent is checking...</p>
-              <span className="typing-dots">
-                <span />
-                <span />
-                <span />
-              </span>
+              <p className="chat-text">
+                {streamText || streamStatus || "Agent is checking..."}
+              </p>
+              {!streamText && (
+                <span className="typing-dots">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              )}
               <button className="chat-clear" onClick={handleCancel}>
                 Cancel
               </button>
