@@ -144,6 +144,11 @@ button{font:inherit;transition:all var(--t)} button:focus-visible,input:focus-vi
 .agent-audio-status{font-size:13px;color:var(--muted)}
 .agent-audio-error{font-size:13px;color:var(--danger)}
 .agent-audio-artifact audio{width:100%;height:40px}
+.agent-image-artifact{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);display:flex;flex-direction:column;gap:8px;max-width:512px}
+.agent-generated-image{display:block;width:100%;height:auto;border-radius:var(--r-sm)}
+.agent-image-text{font-size:13px;line-height:1.5;color:var(--muted)}
+.agent-image-status{font-size:13px;color:var(--muted)}
+.agent-image-error{font-size:13px;color:var(--danger)}
 .feedback-row{margin-top:8px;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 .feedback-row button{background:#fff;border:1px solid var(--border);border-radius:var(--r-pill);padding:4px 10px;cursor:pointer}
 .feedback-row button:hover{background:var(--accent-soft)}

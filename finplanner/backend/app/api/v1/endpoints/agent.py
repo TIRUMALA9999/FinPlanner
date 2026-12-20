@@ -8,6 +8,9 @@ from app.services.audio_generation_service import (
     get_generated_audio_path,
 )
 from app.services.guardrail_service import find_sensitive_rules
+from app.services.image_generation_service import (
+    get_generated_image_path,
+)
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
@@ -29,15 +32,23 @@ async def agent_chat(data: AgentChatIn):
 
 @router.get("/media/{media_id}")
 async def agent_media(media_id: str):
-    path = get_generated_audio_path(media_id)
-    if path is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Generated audio was not found.",
+    audio_path = get_generated_audio_path(media_id)
+    if audio_path is not None:
+        return FileResponse(
+            audio_path,
+            media_type="audio/wav",
+            filename="finplanner-audio.wav",
         )
 
-    return FileResponse(
-        path,
-        media_type="audio/wav",
-        filename="finplanner-audio.wav",
+    image_path = get_generated_image_path(media_id)
+    if image_path is not None:
+        return FileResponse(
+            image_path,
+            media_type="image/png",
+            filename="finplanner-image.png",
+        )
+
+    raise HTTPException(
+        status_code=404,
+        detail="Generated media was not found.",
     )

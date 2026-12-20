@@ -155,6 +155,55 @@ describe('AI Agent page', () => {
       )
     })
   })
+
+  it('renders generated image artifact', async () => {
+    askAgent.mockResolvedValue({
+      response: 'Your image is ready.',
+      tools_used: ['generate_image'],
+      artifacts: [
+        {
+          type: 'image',
+          media_id: 'def456',
+          url: '/api/agent/media/def456',
+          mime_type: 'image/png',
+          text: 'A green piggy bank on a white desk.',
+        },
+      ],
+      steps: 2,
+      stopped_reason: 'final_answer',
+    })
+    getAgentMediaObjectUrl.mockResolvedValue('blob:image-url')
+
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      {
+        target: {
+          value: 'Generate an image of a green piggy bank.',
+        },
+      },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    expect(
+      await screen.findByText(
+        'A green piggy bank on a white desk.',
+      ),
+    ).toBeInTheDocument()
+    expect(getAgentMediaObjectUrl).toHaveBeenCalledWith(
+      '/api/agent/media/def456',
+    )
+
+    const image = await screen.findByRole('img', {
+      name: 'A green piggy bank on a white desk.',
+    })
+    expect(image).toHaveAttribute('src', 'blob:image-url')
+    expect(screen.getByText('generate_image')).toBeInTheDocument()
+  })
 })
 
 describe('Knowledge Base page', () => {

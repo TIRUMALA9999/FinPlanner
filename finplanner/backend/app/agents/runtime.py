@@ -23,13 +23,14 @@ from app.schemas.agent import AgentChatOut
 from app.services.chat_service import get_llm
 
 MAX_STEPS = 5
-MAX_SECONDS = 90
+MAX_SECONDS = 240
 MAX_PARALLEL_TOOLS = 3
 MAX_LLM_ATTEMPTS = 3
 RETRY_BASE_SECONDS = 0.5
 MAX_CONTEXT_CHARS = 24000
 TOOL_TIMEOUT_SECONDS = 15
 AUDIO_TOOL_TIMEOUT_SECONDS = 60
+IMAGE_TOOL_TIMEOUT_SECONDS = 180
 CIRCUIT_FAILURE_LIMIT = 3
 CIRCUIT_OPEN_SECONDS = 30
 MAX_TOTAL_TOOL_CALLS = 8
@@ -60,6 +61,10 @@ Received or income means total_in from the tool result.
 Use generate_audio only when the user explicitly asks to hear, speak, say,
 or generate audio. Pass the exact short text they want spoken.
 After generate_audio succeeds, briefly confirm the audio is ready.
+Use generate_image only when the user explicitly asks to create, draw,
+generate, or show an image or picture. Pass a clear visual description
+as the prompt. After generate_image succeeds, briefly confirm the image
+is ready.
 Stored transaction dates use dd/mm/yy. Use date_display or latest_date
 exactly; never reinterpret the stored date.
 If a tool returns an error, say the information could not be checked.
@@ -175,7 +180,8 @@ def _validated_result(
 
 
 def _artifact_from_tool_result(tool_call, tool_result):
-    if tool_call.get("name") != "generate_audio":
+    tool_name = tool_call.get("name")
+    if tool_name not in {"generate_audio", "generate_image"}:
         return None
 
     try:
@@ -186,7 +192,11 @@ def _artifact_from_tool_result(tool_call, tool_result):
     artifact = parsed.get("artifact") if isinstance(parsed, dict) else None
     if not isinstance(artifact, dict):
         return None
-    if artifact.get("type") != "audio":
+
+    expected_type = (
+        "audio" if tool_name == "generate_audio" else "image"
+    )
+    if artifact.get("type") != expected_type:
         return None
     if not artifact.get("media_id") or not artifact.get("url"):
         return None
@@ -287,8 +297,19 @@ def _execute_tool(tool_call, tool_by_name):
 
 def _execute_tools(tool_calls, tool_by_name, timeout_seconds):
     """Execute tools in parallel with one deadline for the batch."""
-    if any(call.get("name") == "generate_audio" for call in tool_calls):
-        timeout_seconds = max(timeout_seconds, AUDIO_TOOL_TIMEOUT_SECONDS)
+    tool_names = {call.get("name") for call in tool_calls}
+
+    if "generate_audio" in tool_names:
+        timeout_seconds = max(
+            timeout_seconds,
+            AUDIO_TOOL_TIMEOUT_SECONDS,
+        )
+
+    if "generate_image" in tool_names:
+        timeout_seconds = max(
+            timeout_seconds,
+            IMAGE_TOOL_TIMEOUT_SECONDS,
+        )
 
     workers = min(len(tool_calls), MAX_PARALLEL_TOOLS)
     executor = ThreadPoolExecutor(max_workers=workers)
@@ -460,8 +481,21 @@ def run_agent(
         tool_calls = getattr(ai_message, "tool_calls", None) or []
 
         if not tool_calls:
+            response = str(ai_message.content).strip()
+            if not response:
+                return _validated_result(
+                    (
+                        "I could not produce a reliable answer. "
+                        "Please try again."
+                    ),
+                    tools_used,
+                    step,
+                    "llm_error",
+                    artifacts,
+                )
+
             return _validated_result(
-                str(ai_message.content),
+                response,
                 tools_used,
                 step,
                 "final_answer",

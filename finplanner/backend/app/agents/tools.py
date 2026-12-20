@@ -31,6 +31,10 @@ from app.services.audio_generation_service import (
     AudioGenerationError,
     generate_audio,
 )
+from app.services.image_generation_service import (
+    ImageGenerationError,
+    generate_image,
+)
 from app.services.rag_service import hybrid_search
 
 MAX_ACCOUNTS_PER_CALL = 50
@@ -148,6 +152,14 @@ class SearchDocumentsInput(BaseModel):
             "Maximum document results to return. "
             "Values above 10 are safely reduced to 10."
         ),
+    )
+
+
+class GenerateImageInput(BaseModel):
+    prompt: str = Field(
+        description=(
+            "Detailed visual description of the image to generate."
+        )
     )
 
 
@@ -566,6 +578,14 @@ def _search_documents(query: str, top_k: int = 4) -> str:
     )
 
 
+def _generate_image(prompt: str) -> str:
+    try:
+        artifact = generate_image(prompt)
+    except ImageGenerationError as exc:
+        return json.dumps({"error": str(exc)})
+    return json.dumps({"artifact": artifact})
+
+
 get_balance_tool = StructuredTool.from_function(
     func=_get_balance,
     name="get_balance",
@@ -629,6 +649,18 @@ generate_audio_tool = StructuredTool.from_function(
     args_schema=GenerateAudioInput,
 )
 
+generate_image_tool = StructuredTool.from_function(
+    func=_generate_image,
+    name="generate_image",
+    description=(
+        "Generate a local image from a visual prompt. Use only when "
+        "the user explicitly asks to create, draw, generate, or "
+        "show an image or picture. Do not use for ordinary text "
+        "answers or finance calculations."
+    ),
+    args_schema=GenerateImageInput,
+)
+
 search_documents_tool = StructuredTool.from_function(
     func=_search_documents,
     name="search_documents",
@@ -645,6 +677,7 @@ READ_ONLY_TOOLS = [
     get_transactions_tool,
     analyze_transactions_tool,
     generate_audio_tool,
+    generate_image_tool,
     search_documents_tool,
 ]
 

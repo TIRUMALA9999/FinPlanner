@@ -38,6 +38,10 @@ class AudioInput(BaseModel):
     text: str
 
 
+class ImageInput(BaseModel):
+    prompt: str
+
+
 def _balance():
     return '{"accounts": [{"account": "Chase", "balance": 1000}]}'
 
@@ -104,6 +108,7 @@ def test_system_prompt_routes_totals_to_analysis_tool():
     assert "For all years, set year=0" in SYSTEM_PROMPT
     assert "Received or income means total_in" in SYSTEM_PROMPT
     assert "Use generate_audio only when the user explicitly asks" in SYSTEM_PROMPT
+    assert "Use generate_image only when the user explicitly asks" in SYSTEM_PROMPT
 
 
 def test_agent_uses_tool_then_answers():
@@ -177,6 +182,65 @@ def test_agent_returns_generated_audio_artifact():
             "url": "/api/agent/media/abc123",
             "mime_type": "audio/wav",
             "text": "Welcome to FinPlanner.",
+        }
+    ]
+
+
+def test_agent_returns_generated_image_artifact():
+    def fake_generate_image(prompt):
+        return json.dumps(
+            {
+                "artifact": {
+                    "type": "image",
+                    "media_id": "def456",
+                    "url": "/api/agent/media/def456",
+                    "mime_type": "image/png",
+                    "text": prompt,
+                }
+            }
+        )
+
+    image_tool = StructuredTool.from_function(
+        func=fake_generate_image,
+        name="generate_image",
+        description="Generate image.",
+        args_schema=ImageInput,
+    )
+    llm = FakeLLM(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "generate_image",
+                        "args": {
+                            "prompt": (
+                                "A green piggy bank on a white desk."
+                            )
+                        },
+                        "id": "image-call",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(content="Your image is ready."),
+        ]
+    )
+
+    result = run_agent(
+        "Generate an image of a green piggy bank.",
+        llm=llm,
+        tools=[image_tool],
+    )
+
+    assert result["tools_used"] == ["generate_image"]
+    assert result["artifacts"] == [
+        {
+            "type": "image",
+            "media_id": "def456",
+            "url": "/api/agent/media/def456",
+            "mime_type": "image/png",
+            "text": "A green piggy bank on a white desk.",
         }
     ]
 

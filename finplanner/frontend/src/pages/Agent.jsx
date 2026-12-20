@@ -16,8 +16,8 @@ function loadMessages() {
   }
 }
 
-function AudioArtifact({ artifact }) {
-  const [audioUrl, setAudioUrl] = useState("");
+function useAgentMedia(url) {
+  const [mediaUrl, setMediaUrl] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -25,11 +25,11 @@ function AudioArtifact({ artifact }) {
     let objectUrl = "";
     let cancelled = false;
 
-    async function loadAudio() {
+    async function loadMedia() {
       try {
-        objectUrl = await getAgentMediaObjectUrl(artifact.url);
+        objectUrl = await getAgentMediaObjectUrl(url);
         if (!cancelled) {
-          setAudioUrl(objectUrl);
+          setMediaUrl(objectUrl);
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -42,13 +42,19 @@ function AudioArtifact({ artifact }) {
       }
     }
 
-    loadAudio();
+    loadMedia();
 
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [artifact.url]);
+  }, [url]);
+
+  return { mediaUrl, error, loading };
+}
+
+function AudioArtifact({ artifact }) {
+  const { mediaUrl, error, loading } = useAgentMedia(artifact.url);
 
   return (
     <div className="agent-audio-artifact">
@@ -57,10 +63,33 @@ function AudioArtifact({ artifact }) {
       )}
       {loading && <p className="agent-audio-status">Loading audio...</p>}
       {error && <p className="agent-audio-error">{error}</p>}
-      {audioUrl && (
-        <audio controls src={audioUrl}>
+      {mediaUrl && (
+        <audio controls src={mediaUrl}>
           Your browser does not support audio playback.
         </audio>
+      )}
+    </div>
+  );
+}
+
+function ImageArtifact({ artifact }) {
+  const { mediaUrl, error, loading } = useAgentMedia(artifact.url);
+
+  return (
+    <div className="agent-image-artifact">
+      {loading && (
+        <p className="agent-image-status">Loading image...</p>
+      )}
+      {error && <p className="agent-image-error">{error}</p>}
+      {mediaUrl && (
+        <img
+          className="agent-generated-image"
+          src={mediaUrl}
+          alt={artifact.text || "Generated image"}
+        />
+      )}
+      {artifact.text && (
+        <p className="agent-image-text">{artifact.text}</p>
       )}
     </div>
   );
@@ -201,6 +230,10 @@ export default function Agent() {
                   "Audio",
                   "Generate audio saying: Welcome to FinPlanner.",
                 ],
+                [
+                  "Image",
+                  "Generate an image of a green piggy bank on a white desk.",
+                ],
               ].map(([label, question]) => (
                 <button
                   key={question}
@@ -233,6 +266,15 @@ export default function Agent() {
                 ?.filter((artifact) => artifact.type === "audio")
                 .map((artifact) => (
                   <AudioArtifact
+                    key={artifact.media_id}
+                    artifact={artifact}
+                  />
+                ))}
+
+              {message.artifacts
+                ?.filter((artifact) => artifact.type === "image")
+                .map((artifact) => (
+                  <ImageArtifact
                     key={artifact.media_id}
                     artifact={artifact}
                   />

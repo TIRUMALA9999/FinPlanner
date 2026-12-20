@@ -5,6 +5,7 @@ from unittest.mock import patch
 from app.agents.tools import (
     _analyze_transactions,
     _generate_audio,
+    _generate_image,
     _get_balance,
     _get_spending,
     _get_transactions,
@@ -12,6 +13,7 @@ from app.agents.tools import (
     get_balance_tool,
 )
 from app.services.audio_generation_service import AudioGenerationError
+from app.services.image_generation_service import ImageGenerationError
 
 
 def test_get_spending_math():
@@ -334,3 +336,42 @@ def test_generate_audio_error_is_model_readable():
         result = json.loads(_generate_audio("Hello"))
 
     assert result == {"error": "Voice model missing."}
+
+
+def test_generate_image_returns_artifact():
+    artifact = {
+        "type": "image",
+        "media_id": "def456",
+        "url": "/api/agent/media/def456",
+        "mime_type": "image/png",
+        "text": "A green piggy bank on a white desk.",
+    }
+
+    with patch(
+        "app.agents.tools.generate_image",
+        return_value=artifact,
+    ) as mock_generate:
+        result = json.loads(
+            _generate_image(
+                "A green piggy bank on a white desk."
+            )
+        )
+
+    mock_generate.assert_called_once_with(
+        "A green piggy bank on a white desk."
+    )
+    assert result == {"artifact": artifact}
+
+
+def test_generate_image_error_is_model_readable():
+    with patch(
+        "app.agents.tools.generate_image",
+        side_effect=ImageGenerationError(
+            "Image generation failed."
+        ),
+    ):
+        result = json.loads(
+            _generate_image("A green piggy bank")
+        )
+
+    assert result == {"error": "Image generation failed."}

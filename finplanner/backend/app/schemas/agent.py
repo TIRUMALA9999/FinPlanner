@@ -1,14 +1,14 @@
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, field_validator
 
 
 class AgentChatIn(BaseModel):
-    prompt: str = Field(min_length=1, max_length=4000)
+    prompt: str
 
 
 class AgentArtifact(BaseModel):
-    type: Literal["audio"]
+    type: Literal["audio", "image"]
     media_id: str
     url: str
     mime_type: str
@@ -18,21 +18,24 @@ class AgentArtifact(BaseModel):
 class AgentChatOut(BaseModel):
     response: str
     tools_used: List[str]
-    steps: int = Field(ge=0)
+    artifacts: List[AgentArtifact] = []
+    steps: int
     stopped_reason: Literal[
         "final_answer",
+        "max_steps",
         "duplicate_tool_call",
         "deadline",
         "llm_error",
-        "max_steps",
         "watchdog",
     ]
-    artifacts: List[AgentArtifact] = Field(default_factory=list)
 
     @field_validator("response")
     @classmethod
-    def response_must_not_be_empty(cls, value):
-        value = value.strip()
-        if not value:
-            raise ValueError("Agent response must not be empty.")
-        return value
+    def response_must_not_be_empty(cls, value: str) -> str:
+        clean_value = value.strip()
+        if not clean_value:
+            return (
+                "I could not produce a reliable answer. "
+                "Please try again."
+            )
+        return clean_value

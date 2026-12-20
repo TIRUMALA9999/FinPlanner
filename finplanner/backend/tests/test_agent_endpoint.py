@@ -69,11 +69,39 @@ def test_agent_media_returns_generated_wav(
     assert response.content == b"RIFF-test-wav"
 
 
+def test_agent_media_returns_generated_png(
+    auth_headers,
+    tmp_path,
+):
+    media_id = uuid4().hex
+    png_path = tmp_path / (media_id + ".png")
+    png_path.write_bytes(b"\x89PNG-test-image")
+
+    with patch(
+        "app.api.v1.endpoints.agent.get_generated_audio_path",
+        return_value=None,
+    ), patch(
+        "app.api.v1.endpoints.agent.get_generated_image_path",
+        return_value=png_path,
+    ):
+        response = client.get(
+            "/api/agent/media/" + media_id,
+            headers=auth_headers,
+        )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"\x89PNG-test-image"
+
+
 def test_agent_media_missing_returns_404(auth_headers):
     media_id = uuid4().hex
 
     with patch(
         "app.api.v1.endpoints.agent.get_generated_audio_path",
+        return_value=None,
+    ), patch(
+        "app.api.v1.endpoints.agent.get_generated_image_path",
         return_value=None,
     ):
         response = client.get(
@@ -83,5 +111,5 @@ def test_agent_media_missing_returns_404(auth_headers):
 
     assert response.status_code == 404
     assert response.json()["detail"] == (
-        "Generated audio was not found."
+        "Generated media was not found."
     )
