@@ -175,6 +175,7 @@ export default function Agent() {
           text: result.response,
           toolsUsed: result.tools_used || [],
           artifacts: result.artifacts || [],
+          uncertainty: result.uncertainty || null,
           stoppedReason: result.stopped_reason,
         },
       ]);
@@ -233,7 +234,6 @@ export default function Agent() {
         abortRef.current = null;
         return;
       }
-      // Plan preview is best-effort. If it fails, run the agent normally.
     }
 
     abortRef.current = null;
@@ -318,6 +318,16 @@ export default function Agent() {
               }
             >
               <p className="chat-text">{message.text}</p>
+
+              {message.uncertainty && (
+                <div
+                  className={`agent-uncertainty ${message.uncertainty.level}`}
+                  role="note"
+                >
+                  <strong>Please verify:</strong>{" "}
+                  {message.uncertainty.reason}
+                </div>
+              )}
 
               {message.artifacts
                 ?.filter((artifact) => artifact.type === "audio")

@@ -60,6 +60,7 @@ def test_agent_chat_returns_structured_result(auth_headers):
         "response": "Your balance is 1000.",
         "tools_used": ["get_balance"],
         "artifacts": [],
+        "uncertainty": None,
         "steps": 2,
         "stopped_reason": "final_answer",
     }
@@ -84,6 +85,7 @@ def test_agent_chat_stream_returns_events(auth_headers):
         "response": "Your balance is 1000.",
         "tools_used": ["get_balance"],
         "artifacts": [],
+        "uncertainty": None,
         "steps": 2,
         "stopped_reason": "final_answer",
     }

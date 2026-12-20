@@ -249,3 +249,7 @@ body,.header,.sidebar,.dashboard,.transactions-page,.kb-page,.agents-page,
 .agent-plan-actions{display:flex;gap:10px;align-items:center}
 .agent-plan-proceed{padding:8px 18px;border:none;border-radius:var(--r-pill);background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-weight:600;cursor:pointer}
 .agent-plan-actions .chat-clear{margin-left:0}
+/* ===== Agent uncertainty ===== */
+.agent-uncertainty{margin-top:10px;padding:10px 12px;border-radius:var(--r-md);font-size:14px;line-height:1.45}
+.agent-uncertainty.medium{background:#fff7e6;border:1px solid #f0d48a;color:#6b5410}
+.agent-uncertainty.low{background:#fdecec;border:1px solid #f2b8b5;color:#7a271f}

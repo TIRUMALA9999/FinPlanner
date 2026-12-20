@@ -15,10 +15,16 @@ class AgentArtifact(BaseModel):
     text: Optional[str] = None
 
 
+class AgentUncertainty(BaseModel):
+    level: Literal["medium", "low"]
+    reason: str
+
+
 class AgentChatOut(BaseModel):
     response: str
     tools_used: List[str]
     artifacts: List[AgentArtifact] = []
+    uncertainty: Optional[AgentUncertainty] = None
     steps: int
     stopped_reason: Literal[
         "final_answer",

@@ -14,6 +14,7 @@ from app.agents.events import (
 )
 from app.agents.plan import build_agent_plan
 from app.agents.runtime import run_agent
+from app.agents.uncertainty import add_uncertainty
 from app.schemas.agent import (
     AgentChatIn,
     AgentChatOut,
@@ -72,7 +73,7 @@ async def agent_plan(data: AgentPlanIn):
 async def agent_chat(data: AgentChatIn):
     _check_sensitive(data.prompt)
     result = await run_in_threadpool(run_agent, data.prompt)
-    return AgentChatOut(**result)
+    return AgentChatOut(**add_uncertainty(result))
 
 
 @router.post("/chat/stream")
@@ -86,7 +87,9 @@ async def agent_chat_stream(data: AgentChatIn):
 
         try:
             result = await run_in_threadpool(run_agent, data.prompt)
-            validated = AgentChatOut(**result).model_dump()
+            validated = AgentChatOut(
+                **add_uncertainty(result)
+            ).model_dump()
 
             for chunk in chunk_text(validated["response"]):
                 yield json.dumps(token_event(chunk)) + "\n"
