@@ -30,3 +30,14 @@ export async function askAgent(prompt, signal) {
   if (!res.ok) throw new Error(await errorMessage(res));
   return res.json();
 }
+
+export async function getAgentMediaObjectUrl(url) {
+  const res = await fetch(`${API_BASE}${url}`, {
+    headers: getAuthHeaders(),
+  });
+
+  if (!res.ok) throw new Error(await errorMessage(res));
+
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}

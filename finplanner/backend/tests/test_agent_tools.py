@@ -3,11 +3,15 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.agents.tools import (
+    _analyze_transactions,
+    _generate_audio,
     _get_balance,
     _get_spending,
+    _get_transactions,
     _search_documents,
     get_balance_tool,
 )
+from app.services.audio_generation_service import AudioGenerationError
 
 
 def test_get_spending_math():
@@ -121,3 +125,212 @@ def test_get_balance_error_is_model_readable():
         result = json.loads(_get_balance())
 
     assert "error" in result
+
+
+def test_get_transactions_returns_only_latest_matching_transaction():
+    fake_txs = [
+        {
+            "id": 1,
+            "date": "14/11/23",
+            "name": "Company Co.",
+            "tag": "Stocks",
+            "amount": 2011,
+            "accountId": 1,
+        },
+        {
+            "id": 2,
+            "date": "19/12/26",
+            "name": "teja",
+            "tag": "stocks",
+            "amount": 645,
+            "accountId": 1,
+        },
+        {
+            "id": 3,
+            "date": "19/12/26",
+            "name": "Acme",
+            "tag": "Subscription",
+            "amount": 198,
+            "accountId": 1,
+        },
+    ]
+    accounts = [
+        SimpleNamespace(id=1, name="Bank Account", balance=24471),
+    ]
+
+    with patch(
+        "app.agents.tools.list_transactions",
+        return_value=fake_txs,
+    ), patch(
+        "app.agents.tools.get_accounts",
+        return_value=accounts,
+    ):
+        result = json.loads(
+            _get_transactions(
+                limit=1,
+                tag="stock",
+                account_name="Bank Account",
+                year=2026,
+            )
+        )
+
+    assert result["matching"] == 1
+    assert result["returned"] == 1
+    assert result["transactions"][0]["name"] == "teja"
+    assert result["transactions"][0]["amount"] == 645
+    assert result["transactions"][0]["date_iso"] == "2026-12-19"
+    assert (
+        result["transactions"][0]["date_display"]
+        == "December 19, 2026"
+    )
+
+
+def test_analyze_transactions_investments_by_company():
+    fake_txs = [
+        {
+            "id": 1,
+            "date": "01/03/26",
+            "name": "Apple",
+            "tag": "Investment",
+            "amount": -1000,
+            "accountId": 1,
+        },
+        {
+            "id": 2,
+            "date": "02/03/26",
+            "name": "Apple",
+            "tag": "Investment",
+            "amount": -500,
+            "accountId": 1,
+        },
+        {
+            "id": 3,
+            "date": "03/03/26",
+            "name": "Microsoft",
+            "tag": "Investment",
+            "amount": -2000,
+            "accountId": 1,
+        },
+        {
+            "id": 4,
+            "date": "03/03/25",
+            "name": "Apple",
+            "tag": "Investment",
+            "amount": -9999,
+            "accountId": 1,
+        },
+    ]
+
+    with patch(
+        "app.agents.tools.list_transactions",
+        return_value=fake_txs,
+    ):
+        result = json.loads(
+            _analyze_transactions(
+                group_by="name",
+                tag="investments",
+                year=2026,
+            )
+        )
+
+    groups = {group["group"]: group for group in result["groups"]}
+
+    assert result["transaction_count"] == 3
+    assert result["total_out"] == 3500
+    assert groups["Apple"]["total_out"] == 1500
+    assert groups["Apple"]["latest_date"] == "March 2, 2026"
+    assert groups["Microsoft"]["total_out"] == 2000
+
+
+def test_analyze_transactions_stocks_received_all_years():
+    fake_txs = [
+        {
+            "id": 1,
+            "date": "14/11/23",
+            "name": "Company Co.",
+            "tag": "Stocks",
+            "amount": 2011,
+            "accountId": 1,
+        },
+        {
+            "id": 2,
+            "date": "14/11/23",
+            "name": "Acme",
+            "tag": "Subscription",
+            "amount": 198,
+            "accountId": 1,
+        },
+        {
+            "id": 3,
+            "date": "15/11/23",
+            "name": "Company Co.",
+            "tag": "Investment",
+            "amount": -8900,
+            "accountId": 1,
+        },
+        {
+            "id": 4,
+            "date": "19/12/26",
+            "name": "teja",
+            "tag": "stocks",
+            "amount": 645,
+            "accountId": 1,
+        },
+    ]
+
+    with patch(
+        "app.agents.tools.list_transactions",
+        return_value=fake_txs,
+    ):
+        result = json.loads(
+            _analyze_transactions(
+                group_by="tag",
+                tag="stock",
+                year=0,
+            )
+        )
+
+    assert result["transaction_count"] == 2
+    assert result["total_in"] == 2656
+    assert result["total_out"] == 0
+    assert result["groups"][0]["group"] == "Stocks"
+    assert result["groups"][0]["total_in"] == 2656
+
+
+def test_analyze_transactions_rejects_unknown_group():
+    result = json.loads(
+        _analyze_transactions(group_by="unknown")
+    )
+
+    assert "error" in result
+
+
+def test_generate_audio_returns_artifact():
+    artifact = {
+        "type": "audio",
+        "media_id": "abc123",
+        "url": "/api/agent/media/abc123",
+        "mime_type": "audio/wav",
+        "text": "Welcome to FinPlanner.",
+    }
+
+    with patch(
+        "app.agents.tools.generate_audio",
+        return_value=artifact,
+    ) as mock_generate:
+        result = json.loads(
+            _generate_audio("Welcome to FinPlanner.")
+        )
+
+    mock_generate.assert_called_once_with("Welcome to FinPlanner.")
+    assert result == {"artifact": artifact}
+
+
+def test_generate_audio_error_is_model_readable():
+    with patch(
+        "app.agents.tools.generate_audio",
+        side_effect=AudioGenerationError("Voice model missing."),
+    ):
+        result = json.loads(_generate_audio("Hello"))
+
+    assert result == {"error": "Voice model missing."}

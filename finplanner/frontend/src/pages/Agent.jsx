@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { FiMic, FiSend } from "react-icons/fi";
 import { FaRobot } from "react-icons/fa6";
-import { askAgent } from "../services/agentService";
+import {
+  askAgent,
+  getAgentMediaObjectUrl,
+} from "../services/agentService";
 
 const STORAGE_KEY = "finplanner-agent-messages";
 
@@ -11,6 +14,56 @@ function loadMessages() {
   } catch {
     return [];
   }
+}
+
+function AudioArtifact({ artifact }) {
+  const [audioUrl, setAudioUrl] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let objectUrl = "";
+    let cancelled = false;
+
+    async function loadAudio() {
+      try {
+        objectUrl = await getAgentMediaObjectUrl(artifact.url);
+        if (!cancelled) {
+          setAudioUrl(objectUrl);
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(loadError.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadAudio();
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [artifact.url]);
+
+  return (
+    <div className="agent-audio-artifact">
+      {artifact.text && (
+        <p className="agent-audio-text">{artifact.text}</p>
+      )}
+      {loading && <p className="agent-audio-status">Loading audio...</p>}
+      {error && <p className="agent-audio-error">{error}</p>}
+      {audioUrl && (
+        <audio controls src={audioUrl}>
+          Your browser does not support audio playback.
+        </audio>
+      )}
+    </div>
+  );
 }
 
 export default function Agent() {
@@ -87,6 +140,7 @@ export default function Agent() {
           role: "agent",
           text: result.response,
           toolsUsed: result.tools_used || [],
+          artifacts: result.artifacts || [],
           stoppedReason: result.stopped_reason,
         },
       ]);
@@ -143,6 +197,10 @@ export default function Agent() {
                   "Documents",
                   "What does the expense policy say?",
                 ],
+                [
+                  "Audio",
+                  "Generate audio saying: Welcome to FinPlanner.",
+                ],
               ].map(([label, question]) => (
                 <button
                   key={question}
@@ -170,6 +228,15 @@ export default function Agent() {
               }
             >
               <p className="chat-text">{message.text}</p>
+
+              {message.artifacts
+                ?.filter((artifact) => artifact.type === "audio")
+                .map((artifact) => (
+                  <AudioArtifact
+                    key={artifact.media_id}
+                    artifact={artifact}
+                  />
+                ))}
 
               {message.toolsUsed?.length > 0 && (
                 <div className="chat-sources">

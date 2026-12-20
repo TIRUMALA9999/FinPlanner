@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from app.agents.runtime import (
     CLEARED_TOOL_RESULT,
     LLM_CIRCUIT_BREAKER,
+    SYSTEM_PROMPT,
     CircuitOpenError,
     LLMCircuitBreaker,
     _apply_context_budget,
@@ -31,6 +32,10 @@ class PageInput(BaseModel):
 
 class QueryInput(BaseModel):
     query: str
+
+
+class AudioInput(BaseModel):
+    text: str
 
 
 def _balance():
@@ -87,6 +92,20 @@ def reset_circuit_breaker():
     LLM_CIRCUIT_BREAKER.reset()
 
 
+def test_system_prompt_routes_totals_to_analysis_tool():
+    assert "Use only filters the user explicitly asked for" in SYSTEM_PROMPT
+    assert "Use get_transactions only for a list" in SYSTEM_PROMPT
+    assert "Use analyze_transactions when the user asks how much" in SYSTEM_PROMPT
+    assert (
+        "Never use get_transactions for a how-much or total question"
+        in SYSTEM_PROMPT
+    )
+    assert 'tag="stocks"' in SYSTEM_PROMPT
+    assert "For all years, set year=0" in SYSTEM_PROMPT
+    assert "Received or income means total_in" in SYSTEM_PROMPT
+    assert "Use generate_audio only when the user explicitly asks" in SYSTEM_PROMPT
+
+
 def test_agent_uses_tool_then_answers():
     llm = FakeLLM(
         [
@@ -103,7 +122,63 @@ def test_agent_uses_tool_then_answers():
 
     assert result["response"] == "Your Chase balance is 1000."
     assert result["tools_used"] == ["get_balance"]
+    assert result["artifacts"] == []
     assert result["stopped_reason"] == "final_answer"
+
+
+def test_agent_returns_generated_audio_artifact():
+    def fake_generate_audio(text):
+        return json.dumps(
+            {
+                "artifact": {
+                    "type": "audio",
+                    "media_id": "abc123",
+                    "url": "/api/agent/media/abc123",
+                    "mime_type": "audio/wav",
+                    "text": text,
+                }
+            }
+        )
+
+    audio_tool = StructuredTool.from_function(
+        func=fake_generate_audio,
+        name="generate_audio",
+        description="Generate audio.",
+        args_schema=AudioInput,
+    )
+    llm = FakeLLM(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "generate_audio",
+                        "args": {"text": "Welcome to FinPlanner."},
+                        "id": "audio-call",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(content="Your audio is ready."),
+        ]
+    )
+
+    result = run_agent(
+        "Generate audio saying welcome.",
+        llm=llm,
+        tools=[audio_tool],
+    )
+
+    assert result["tools_used"] == ["generate_audio"]
+    assert result["artifacts"] == [
+        {
+            "type": "audio",
+            "media_id": "abc123",
+            "url": "/api/agent/media/abc123",
+            "mime_type": "audio/wav",
+            "text": "Welcome to FinPlanner.",
+        }
+    ]
 
 
 def test_agent_stops_duplicate_tool_call():

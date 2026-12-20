@@ -1,10 +1,18 @@
-from typing import List, Literal
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
 
 class AgentChatIn(BaseModel):
     prompt: str = Field(min_length=1, max_length=4000)
+
+
+class AgentArtifact(BaseModel):
+    type: Literal["audio"]
+    media_id: str
+    url: str
+    mime_type: str
+    text: Optional[str] = None
 
 
 class AgentChatOut(BaseModel):
@@ -19,6 +27,7 @@ class AgentChatOut(BaseModel):
         "max_steps",
         "watchdog",
     ]
+    artifacts: List[AgentArtifact] = Field(default_factory=list)
 
     @field_validator("response")
     @classmethod

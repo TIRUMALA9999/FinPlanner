@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -7,7 +8,7 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_agent_endpoint_requires_authentication():
+def test_agent_chat_requires_authentication():
     response = client.post(
         "/api/agent/chat",
         json={"prompt": "What is my balance?"},
@@ -16,10 +17,11 @@ def test_agent_endpoint_requires_authentication():
     assert response.status_code == 401
 
 
-def test_agent_endpoint_returns_structured_response(auth_headers):
+def test_agent_chat_returns_structured_result(auth_headers):
     fake_result = {
-        "response": "Your total balance is 1000.",
+        "response": "Your balance is 1000.",
         "tools_used": ["get_balance"],
+        "artifacts": [],
         "steps": 2,
         "stopped_reason": "final_answer",
     }
@@ -27,15 +29,59 @@ def test_agent_endpoint_returns_structured_response(auth_headers):
     with patch(
         "app.api.v1.endpoints.agent.run_agent",
         return_value=fake_result,
-    ) as mock_run_agent:
+    ) as mock_run:
         response = client.post(
             "/api/agent/chat",
             json={"prompt": "What is my balance?"},
             headers=auth_headers,
         )
 
+    mock_run.assert_called_once_with("What is my balance?")
     assert response.status_code == 200
     assert response.json() == fake_result
-    mock_run_agent.assert_called_once_with(
-        "What is my balance?"
+
+
+def test_agent_media_requires_authentication():
+    response = client.get("/api/agent/media/" + uuid4().hex)
+
+    assert response.status_code == 401
+
+
+def test_agent_media_returns_generated_wav(
+    auth_headers,
+    tmp_path,
+):
+    media_id = uuid4().hex
+    wav_path = tmp_path / (media_id + ".wav")
+    wav_path.write_bytes(b"RIFF-test-wav")
+
+    with patch(
+        "app.api.v1.endpoints.agent.get_generated_audio_path",
+        return_value=wav_path,
+    ):
+        response = client.get(
+            "/api/agent/media/" + media_id,
+            headers=auth_headers,
+        )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    assert response.content == b"RIFF-test-wav"
+
+
+def test_agent_media_missing_returns_404(auth_headers):
+    media_id = uuid4().hex
+
+    with patch(
+        "app.api.v1.endpoints.agent.get_generated_audio_path",
+        return_value=None,
+    ):
+        response = client.get(
+            "/api/agent/media/" + media_id,
+            headers=auth_headers,
+        )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == (
+        "Generated audio was not found."
     )

@@ -8,7 +8,10 @@ import {
   listDocuments,
   streamChat,
 } from '../services/chatService'
-import { askAgent } from '../services/agentService'
+import {
+  askAgent,
+  getAgentMediaObjectUrl,
+} from '../services/agentService'
 
 vi.mock('../services/chatService', () => ({
   askDocument: vi.fn(),
@@ -21,6 +24,7 @@ vi.mock('../services/chatService', () => ({
 
 vi.mock('../services/agentService', () => ({
   askAgent: vi.fn(),
+  getAgentMediaObjectUrl: vi.fn(),
 }))
 
 beforeEach(() => {
@@ -82,6 +86,7 @@ describe('AI Agent page', () => {
     askAgent.mockResolvedValue({
       response: 'Your total balance is 1000.',
       tools_used: ['get_balance'],
+      artifacts: [],
       steps: 2,
       stopped_reason: 'final_answer',
     })
@@ -101,6 +106,54 @@ describe('AI Agent page', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Checked:')).toBeInTheDocument()
     expect(screen.getByText('get_balance')).toBeInTheDocument()
+  })
+
+  it('renders generated audio artifact', async () => {
+    askAgent.mockResolvedValue({
+      response: 'Your audio is ready.',
+      tools_used: ['generate_audio'],
+      artifacts: [
+        {
+          type: 'audio',
+          media_id: 'abc123',
+          url: '/api/agent/media/abc123',
+          mime_type: 'audio/wav',
+          text: 'Welcome to FinPlanner.',
+        },
+      ],
+      steps: 2,
+      stopped_reason: 'final_answer',
+    })
+    getAgentMediaObjectUrl.mockResolvedValue('blob:audio-url')
+
+    const { container } = render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      {
+        target: {
+          value: 'Generate audio saying Welcome to FinPlanner.',
+        },
+      },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    expect(
+      await screen.findByText('Welcome to FinPlanner.'),
+    ).toBeInTheDocument()
+    expect(getAgentMediaObjectUrl).toHaveBeenCalledWith(
+      '/api/agent/media/abc123',
+    )
+
+    await waitFor(() => {
+      expect(container.querySelector('audio')).toHaveAttribute(
+        'src',
+        'blob:audio-url',
+      )
+    })
   })
 })
 
