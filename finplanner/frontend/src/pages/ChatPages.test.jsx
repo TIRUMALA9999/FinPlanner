@@ -1,12 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Agents from './Agents'
+import Chatbot from './Chatbot'
+import Agent from './Agent'
 import KnowledgeBase from './KnowledgeBase'
 import {
   deleteDocument,
   listDocuments,
   streamChat,
 } from '../services/chatService'
+import { askAgent } from '../services/agentService'
 
 vi.mock('../services/chatService', () => ({
   askDocument: vi.fn(),
@@ -15,6 +17,10 @@ vi.mock('../services/chatService', () => ({
   deleteDocument: vi.fn(),
   listDocuments: vi.fn(),
   uploadDocument: vi.fn(),
+}))
+
+vi.mock('../services/agentService', () => ({
+  askAgent: vi.fn(),
 }))
 
 beforeEach(() => {
@@ -28,7 +34,7 @@ describe('AI Chatbot page', () => {
       'finplanner-chat-messages',
       JSON.stringify([{ role: 'user', text: 'Old question' }]),
     )
-    render(<Agents />)
+    render(<Chatbot />)
     expect(screen.getByText('Old question')).toBeInTheDocument()
   })
 
@@ -40,7 +46,7 @@ describe('AI Chatbot page', () => {
       )
       onChunk({ response: 'Meals above 5000 need approval.' })
     })
-    render(<Agents />)
+    render(<Chatbot />)
 
     fireEvent.change(screen.getByPlaceholderText('Ask anything...'), {
       target: { value: 'What is the meal limit?' },
@@ -60,7 +66,7 @@ describe('AI Chatbot page', () => {
       'finplanner-chat-messages',
       JSON.stringify([{ role: 'user', text: 'Old question' }]),
     )
-    render(<Agents />)
+    render(<Chatbot />)
     expect(screen.getByText('Old question')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
@@ -68,6 +74,33 @@ describe('AI Chatbot page', () => {
     await waitFor(() =>
       expect(screen.queryByText('Old question')).not.toBeInTheDocument(),
     )
+  })
+})
+
+describe('AI Agent page', () => {
+  it('shows which tool was checked', async () => {
+    askAgent.mockResolvedValue({
+      response: 'Your total balance is 1000.',
+      tools_used: ['get_balance'],
+      steps: 2,
+      stopped_reason: 'final_answer',
+    })
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { target: { value: 'What is my balance?' } },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    expect(
+      await screen.findByText('Your total balance is 1000.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Checked:')).toBeInTheDocument()
+    expect(screen.getByText('get_balance')).toBeInTheDocument()
   })
 })
 

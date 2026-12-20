@@ -4,7 +4,8 @@ import {
   FiTrendingUp,
   FiPieChart,
   FiFileText,
-  FiHome
+  FiHome,
+  FiMessageCircle,
 } from "react-icons/fi";
 
 import { FaRobot } from "react-icons/fa6";
@@ -15,12 +16,33 @@ export const accounts = [
   { id: 3, name: "Cash", balance: 10320 },
 ];
 
-export const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+export const totalBalance = accounts.reduce(
+  (sum, account) => sum + account.balance,
+  0
+);
 
 export const upcomingTransactions = [
-  { id: 1, date: "14/11/23", amount: 2011, name: "Company Co.", tag: "Stocks" },
-  { id: 2, date: "14/11/23", amount: 198, name: "Acme", tag: "Subscription" },
-  { id: 3, date: "15/11/23", amount: -690, name: "Streamio", tag: "Supplier" },
+  {
+    id: 1,
+    date: "14/11/23",
+    amount: 2011,
+    name: "Company Co.",
+    tag: "Stocks",
+  },
+  {
+    id: 2,
+    date: "14/11/23",
+    amount: 198,
+    name: "Acme",
+    tag: "Subscription",
+  },
+  {
+    id: 3,
+    date: "15/11/23",
+    amount: -690,
+    name: "Streamio",
+    tag: "Supplier",
+  },
   {
     id: 4,
     date: "15/11/23",
@@ -62,13 +84,9 @@ export const quickAccess = [
 ];
 
 export const dashboardHeading = "Welcome!";
-
 export const appName = "FinPlanner";
-
 export const nameTotal = "Total";
-
 export const legendNames = ["Income", "Expenses"];
-
 export const sidebarTotalName = "Total on my account";
 
 export const icons = {
@@ -79,7 +97,6 @@ export const icons = {
 };
 
 export const errorName = "Error.";
-
 export const loadName = "Loading..";
 
 export const TAG_STYLES = {
@@ -96,6 +113,19 @@ export const menuItems = [
     path: "/transactions",
     icon: <span className="euro-icon">€</span>,
   },
-  { label: "AI Agents", path: "/Agents", icon: <FaRobot /> },
-  {label: "Knowledge Base", path: "/knowledge-base", icon: <FiFileText /> },
+  {
+    label: "AI Chatbot",
+    path: "/chatbot",
+    icon: <FiMessageCircle />,
+  },
+  {
+    label: "AI Agent",
+    path: "/ai-agent",
+    icon: <FaRobot />,
+  },
+  {
+    label: "Knowledge Base",
+    path: "/knowledge-base",
+    icon: <FiFileText />,
+  },
 ];
