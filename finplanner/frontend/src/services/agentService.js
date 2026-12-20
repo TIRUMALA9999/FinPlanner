@@ -16,6 +16,21 @@ async function errorMessage(res) {
   return "Agent request failed. Check the backend is running.";
 }
 
+export async function getAgentPlan(prompt, signal) {
+  const res = await fetch(`${API_BASE}/api/agent/plan`, {
+    method: "POST",
+    headers: {
+      ...getAuthHeaders(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ prompt }),
+    signal,
+  });
+
+  if (!res.ok) throw new Error(await errorMessage(res));
+  return res.json();
+}
+
 export async function askAgent(prompt, signal) {
   const res = await fetch(`${API_BASE}/api/agent/chat`, {
     method: "POST",

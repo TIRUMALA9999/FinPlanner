@@ -4,6 +4,7 @@ import { FaRobot } from "react-icons/fa6";
 import {
   askAgent,
   getAgentMediaObjectUrl,
+  getAgentPlan,
 } from "../services/agentService";
 
 const STORAGE_KEY = "finplanner-agent-messages";
@@ -28,17 +29,11 @@ function useAgentMedia(url) {
     async function loadMedia() {
       try {
         objectUrl = await getAgentMediaObjectUrl(url);
-        if (!cancelled) {
-          setMediaUrl(objectUrl);
-        }
+        if (!cancelled) setMediaUrl(objectUrl);
       } catch (loadError) {
-        if (!cancelled) {
-          setError(loadError.message);
-        }
+        if (!cancelled) setError(loadError.message);
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -77,9 +72,7 @@ function ImageArtifact({ artifact }) {
 
   return (
     <div className="agent-image-artifact">
-      {loading && (
-        <p className="agent-image-status">Loading image...</p>
-      )}
+      {loading && <p className="agent-image-status">Loading image...</p>}
       {error && <p className="agent-image-error">{error}</p>}
       {mediaUrl && (
         <img
@@ -100,6 +93,7 @@ export default function Agent() {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
+  const [pendingPlan, setPendingPlan] = useState(null);
 
   const recognitionRef = useRef(null);
   const messagesBoxRef = useRef(null);
@@ -108,7 +102,7 @@ export default function Agent() {
   useEffect(() => {
     const box = messagesBoxRef.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [messages, loading]);
+  }, [messages, loading, pendingPlan]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
@@ -116,6 +110,7 @@ export default function Agent() {
 
   function handleClear() {
     setMessages([]);
+    setPendingPlan(null);
     localStorage.removeItem(STORAGE_KEY);
   }
 
@@ -147,15 +142,7 @@ export default function Agent() {
     abortRef.current?.abort();
   }
 
-  async function handleSend(text) {
-    const question = (text ?? prompt).trim();
-    if (!question || loading) return;
-
-    setMessages((previous) => [
-      ...previous,
-      { role: "user", text: question },
-    ]);
-    setPrompt("");
+  async function executeQuestion(question) {
     setLoading(true);
 
     const controller = new AbortController();
@@ -190,6 +177,61 @@ export default function Agent() {
     }
   }
 
+  async function handleSend(text) {
+    const question = (text ?? prompt).trim();
+    if (!question || loading || pendingPlan) return;
+
+    setMessages((previous) => [
+      ...previous,
+      { role: "user", text: question },
+    ]);
+    setPrompt("");
+    setLoading(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const plan = await getAgentPlan(question, controller.signal);
+
+      if (plan.requires_preview) {
+        setPendingPlan({ question, ...plan });
+        setLoading(false);
+        abortRef.current = null;
+        return;
+      }
+    } catch (error) {
+      if (error.name === "AbortError") {
+        setMessages((previous) => [
+          ...previous,
+          { role: "agent", text: "Agent request cancelled." },
+        ]);
+        setLoading(false);
+        abortRef.current = null;
+        return;
+      }
+      // Plan preview is best-effort. If it fails, run the agent normally.
+    }
+
+    abortRef.current = null;
+    await executeQuestion(question);
+  }
+
+  async function handleProceedPlan() {
+    if (!pendingPlan) return;
+    const question = pendingPlan.question;
+    setPendingPlan(null);
+    await executeQuestion(question);
+  }
+
+  function handleCancelPlan() {
+    setPendingPlan(null);
+    setMessages((previous) => [
+      ...previous,
+      { role: "agent", text: "Plan cancelled. Nothing was run." },
+    ]);
+  }
+
   return (
     <div className="agents-page">
       <div className="chat-hero">
@@ -200,32 +242,24 @@ export default function Agent() {
         <button
           className="chat-clear"
           onClick={handleClear}
-          disabled={!messages.length || loading}
+          disabled={(!messages.length && !pendingPlan) || loading}
         >
           Clear
         </button>
       </div>
 
       <div className="chat-messages" ref={messagesBoxRef}>
-        {!messages.length && !loading && (
+        {!messages.length && !loading && !pendingPlan && (
           <div className="chat-empty">
-            <p className="chat-empty-title">
-              What should I check?
-            </p>
+            <p className="chat-empty-title">What should I check?</p>
             <p className="chat-empty-sub">
               Ask about balances, spending or documents.
             </p>
             <div className="chat-suggestions">
               {[
                 ["Balance", "What is my account balance?"],
-                [
-                  "Spending",
-                  "How much did I spend this month?",
-                ],
-                [
-                  "Documents",
-                  "What does the expense policy say?",
-                ],
+                ["Spending", "How much did I spend this month?"],
+                ["Documents", "What does the expense policy say?"],
                 [
                   "Audio",
                   "Generate audio saying: Welcome to FinPlanner.",
@@ -294,6 +328,37 @@ export default function Agent() {
           </div>
         ))}
 
+        {pendingPlan && (
+          <div className="chat-row agent">
+            <div className="chat-avatar">
+              <FaRobot />
+            </div>
+            <div className="chat-agent agent-plan">
+              <p className="agent-plan-title">Plan preview</p>
+              <p className="agent-plan-reason">{pendingPlan.reason}</p>
+              <ol className="agent-plan-steps">
+                {pendingPlan.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <div className="agent-plan-actions">
+                <button
+                  className="agent-plan-proceed"
+                  onClick={handleProceedPlan}
+                >
+                  Proceed
+                </button>
+                <button
+                  className="chat-clear"
+                  onClick={handleCancelPlan}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {loading && (
           <div className="chat-row agent">
             <div className="chat-avatar">
@@ -306,10 +371,7 @@ export default function Agent() {
                 <span />
                 <span />
               </span>
-              <button
-                className="chat-clear"
-                onClick={handleCancel}
-              >
+              <button className="chat-clear" onClick={handleCancel}>
                 Cancel
               </button>
             </div>
@@ -339,7 +401,7 @@ export default function Agent() {
         <button
           className="chat-send"
           onClick={() => handleSend()}
-          disabled={loading}
+          disabled={loading || Boolean(pendingPlan)}
         >
           <FiSend />
         </button>

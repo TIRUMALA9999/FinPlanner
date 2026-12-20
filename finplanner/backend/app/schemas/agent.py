@@ -39,3 +39,13 @@ class AgentChatOut(BaseModel):
                 "Please try again."
             )
         return clean_value
+
+
+class AgentPlanIn(BaseModel):
+    prompt: str
+
+
+class AgentPlanOut(BaseModel):
+    requires_preview: bool
+    steps: List[str]
+    reason: str

@@ -2,8 +2,14 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
+from app.agents.plan import build_agent_plan
 from app.agents.runtime import run_agent
-from app.schemas.agent import AgentChatIn, AgentChatOut
+from app.schemas.agent import (
+    AgentChatIn,
+    AgentChatOut,
+    AgentPlanIn,
+    AgentPlanOut,
+)
 from app.services.audio_generation_service import (
     get_generated_audio_path,
 )
@@ -13,6 +19,20 @@ from app.services.image_generation_service import (
 )
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
+
+
+@router.post("/plan", response_model=AgentPlanOut)
+async def agent_plan(data: AgentPlanIn):
+    if find_sensitive_rules(data.prompt):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Your question contains sensitive information, so it "
+                "was not processed. Please remove it and ask again."
+            ),
+        )
+
+    return AgentPlanOut(**build_agent_plan(data.prompt))
 
 
 @router.post("/chat", response_model=AgentChatOut)

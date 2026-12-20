@@ -11,6 +11,7 @@ import {
 import {
   askAgent,
   getAgentMediaObjectUrl,
+  getAgentPlan,
 } from '../services/agentService'
 
 vi.mock('../services/chatService', () => ({
@@ -25,11 +26,17 @@ vi.mock('../services/chatService', () => ({
 vi.mock('../services/agentService', () => ({
   askAgent: vi.fn(),
   getAgentMediaObjectUrl: vi.fn(),
+  getAgentPlan: vi.fn(),
 }))
 
 beforeEach(() => {
   localStorage.clear()
   vi.clearAllMocks()
+  getAgentPlan.mockResolvedValue({
+    requires_preview: false,
+    steps: [],
+    reason: 'Simple read-only request.',
+  })
 })
 
 describe('AI Chatbot page', () => {
@@ -106,6 +113,78 @@ describe('AI Agent page', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Checked:')).toBeInTheDocument()
     expect(screen.getByText('get_balance')).toBeInTheDocument()
+  })
+
+  it('shows plan preview before a complex request', async () => {
+    getAgentPlan.mockResolvedValue({
+      requires_preview: true,
+      steps: [
+        'Analyze matching transactions and calculate totals.',
+        'Check your account balances.',
+        'Return the final result.',
+      ],
+      reason: 'This request needs more than one check.',
+    })
+    askAgent.mockResolvedValue({
+      response: 'Stocks total is 2656 and balance is 168900.',
+      tools_used: ['analyze_transactions', 'get_balance'],
+      artifacts: [],
+      steps: 3,
+      stopped_reason: 'final_answer',
+    })
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      {
+        target: {
+          value:
+            'How much did I receive from stocks and what is my balance?',
+        },
+      },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    expect(await screen.findByText('Plan preview')).toBeInTheDocument()
+    expect(askAgent).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+
+    expect(
+      await screen.findByText(
+        'Stocks total is 2656 and balance is 168900.',
+      ),
+    ).toBeInTheDocument()
+    expect(askAgent).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels plan preview without running agent', async () => {
+    getAgentPlan.mockResolvedValue({
+      requires_preview: true,
+      steps: ['Generate the requested image.', 'Return the final result.'],
+      reason: 'This request will generate media.',
+    })
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { target: { value: 'Generate an image of a piggy bank.' } },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    expect(await screen.findByText('Plan preview')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(
+      await screen.findByText('Plan cancelled. Nothing was run.'),
+    ).toBeInTheDocument()
+    expect(askAgent).not.toHaveBeenCalled()
   })
 
   it('renders generated audio artifact', async () => {

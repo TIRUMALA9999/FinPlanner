@@ -8,6 +8,43 @@ from app.main import app
 client = TestClient(app)
 
 
+def test_agent_plan_requires_authentication():
+    response = client.post(
+        "/api/agent/plan",
+        json={"prompt": "What is my balance?"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_agent_plan_skips_simple_question(auth_headers):
+    response = client.post(
+        "/api/agent/plan",
+        json={"prompt": "What is my account balance?"},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["requires_preview"] is False
+
+
+def test_agent_plan_previews_multi_intent_question(auth_headers):
+    response = client.post(
+        "/api/agent/plan",
+        json={
+            "prompt": (
+                "How much did I receive from stocks "
+                "and what is my balance?"
+            )
+        },
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["requires_preview"] is True
+    assert len(response.json()["steps"]) >= 2
+
+
 def test_agent_chat_requires_authentication():
     response = client.post(
         "/api/agent/chat",
