@@ -46,14 +46,27 @@ export async function askAgent(prompt, signal) {
   return res.json();
 }
 
-export async function streamAgent(prompt, signal, onEvent) {
-  const res = await fetch(`${API_BASE}/api/agent/chat/stream`, {
+export async function streamAgent(prompt, signal, onEvent, file = null) {
+  let url = `${API_BASE}/api/agent/chat/stream`;
+  let headers = {
+    ...getAuthHeaders(),
+    "Content-Type": "application/json",
+  };
+  let body = JSON.stringify({ prompt });
+
+  if (file) {
+    const formData = new FormData();
+    formData.append("prompt", prompt);
+    formData.append("file", file);
+    url = `${API_BASE}/api/agent/chat/stream/attachment`;
+    headers = getAuthHeaders();
+    body = formData;
+  }
+
+  const res = await fetch(url, {
     method: "POST",
-    headers: {
-      ...getAuthHeaders(),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ prompt }),
+    headers,
+    body,
     signal,
   });
 

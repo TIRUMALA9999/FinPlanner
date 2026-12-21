@@ -105,6 +105,41 @@ describe('AI Chatbot page', () => {
 })
 
 describe('AI Agent page', () => {
+  it('attaches a file and sends it with the question', async () => {
+    askAgent.mockResolvedValue({
+      response: 'The attachment limit is 5000.',
+      tools_used: [],
+      artifacts: [],
+      steps: 1,
+      stopped_reason: 'final_answer',
+    })
+    const { container } = render(<Agent />)
+    const file = new File(['Meal limit is 5000.'], 'policy.txt', {
+      type: 'text/plain',
+    })
+
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [file] },
+    })
+    expect(screen.getByText(/policy\.txt/)).toBeInTheDocument()
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask about this attachment...'),
+      { target: { value: 'What is the limit?' } },
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+
+    expect(
+      await screen.findByText('The attachment limit is 5000.'),
+    ).toBeInTheDocument()
+    expect(streamAgent).toHaveBeenCalledWith(
+      'What is the limit?',
+      expect.anything(),
+      expect.any(Function),
+      file,
+    )
+  })
+
   it('shows which tool was checked', async () => {
     askAgent.mockResolvedValue({
       response: 'Your total balance is 1000.',

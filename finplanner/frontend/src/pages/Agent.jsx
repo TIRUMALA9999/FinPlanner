@@ -4,6 +4,7 @@ import {
   FiCopy,
   FiDownload,
   FiMic,
+  FiPaperclip,
   FiSend,
   FiThumbsDown,
   FiThumbsUp,
@@ -246,10 +247,12 @@ export default function Agent() {
   const [pendingPlan, setPendingPlan] = useState(null);
   const [streamStatus, setStreamStatus] = useState("");
   const [streamText, setStreamText] = useState("");
+  const [agentFile, setAgentFile] = useState(null);
 
   const recognitionRef = useRef(null);
   const messagesBoxRef = useRef(null);
   const abortRef = useRef(null);
+  const agentFileInputRef = useRef(null);
 
   useEffect(() => {
     const box = messagesBoxRef.current;
@@ -265,6 +268,7 @@ export default function Agent() {
     setPendingPlan(null);
     setStreamStatus("");
     setStreamText("");
+    setAgentFile(null);
     localStorage.removeItem(STORAGE_KEY);
   }
 
@@ -304,7 +308,7 @@ export default function Agent() {
     );
   }
 
-  async function executeQuestion(question) {
+  async function executeQuestion(question, file = null) {
     setLoading(true);
     setStreamStatus("Checking your information...");
     setStreamText("");
@@ -323,7 +327,8 @@ export default function Agent() {
           if (event.type === "token") {
             setStreamText((previous) => previous + event.text);
           }
-        }
+        },
+        file
       );
 
       setMessages((previous) => [
@@ -358,14 +363,23 @@ export default function Agent() {
   }
 
   async function handleSend(text) {
-    const question = (text ?? prompt).trim();
+    const attachedFile = text === undefined ? agentFile : null;
+    const question =
+      (text ?? prompt).trim() ||
+      (attachedFile ? "Summarize this attachment." : "");
     if (!question || loading || pendingPlan) return;
 
     setMessages((previous) => [
       ...previous,
-      { role: "user", text: question },
+      {
+        role: "user",
+        text: attachedFile
+          ? `📎 ${attachedFile.name}\n${question}`
+          : question,
+      },
     ]);
     setPrompt("");
+    setAgentFile(null);
     setLoading(true);
     setStreamStatus("Preparing your request...");
 
@@ -376,7 +390,7 @@ export default function Agent() {
       const plan = await getAgentPlan(question, controller.signal);
 
       if (plan.requires_preview) {
-        setPendingPlan({ question, ...plan });
+        setPendingPlan({ question, file: attachedFile, ...plan });
         setLoading(false);
         setStreamStatus("");
         abortRef.current = null;
@@ -396,14 +410,15 @@ export default function Agent() {
     }
 
     abortRef.current = null;
-    await executeQuestion(question);
+    await executeQuestion(question, attachedFile);
   }
 
   async function handleProceedPlan() {
     if (!pendingPlan) return;
     const question = pendingPlan.question;
+    const file = pendingPlan.file || null;
     setPendingPlan(null);
-    await executeQuestion(question);
+    await executeQuestion(question, file);
   }
 
   function handleCancelPlan() {
@@ -611,7 +626,39 @@ export default function Agent() {
         )}
       </div>
 
+      {agentFile && (
+        <div className="file-chip">
+          <span>📎 {agentFile.name}</span>
+          <button
+            type="button"
+            aria-label="Remove attachment"
+            onClick={() => setAgentFile(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <div className="chat-input-row">
+        <input
+          type="file"
+          ref={agentFileInputRef}
+          style={{ display: "none" }}
+          accept=".txt,.md,.pdf,.json,.docx,.csv,.xlsx,.pptx,.html,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.ogg,.mp4,.mov,.webm"
+          onChange={(event) => {
+            setAgentFile(event.target.files[0] || null);
+            event.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          className="attach-btn"
+          aria-label="Attach file"
+          onClick={() => agentFileInputRef.current.click()}
+          disabled={loading || Boolean(pendingPlan)}
+        >
+          <FiPaperclip />
+        </button>
         <button
           className={listening ? "mic-btn listening" : "mic-btn"}
           onClick={handleMic}
@@ -628,7 +675,9 @@ export default function Agent() {
           placeholder={
             listening
               ? "Listening... speak now"
-              : "Ask the finance agent..."
+              : agentFile
+                ? "Ask about this attachment..."
+                : "Ask the finance agent..."
           }
         />
         <button
