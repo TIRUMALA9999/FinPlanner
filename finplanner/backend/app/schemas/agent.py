@@ -55,3 +55,24 @@ class AgentPlanOut(BaseModel):
     requires_preview: bool
     steps: List[str]
     reason: str
+
+
+class AgentFeedbackIn(BaseModel):
+    prompt: str
+    response: str
+    tools_used: List[str] = []
+    rating: Literal["up", "down"]
+    reason: Optional[
+        Literal[
+            "wrong_number",
+            "wrong_tool",
+            "incomplete",
+            "too_much_information",
+            "other",
+        ]
+    ] = None
+
+
+class AgentFeedbackOut(BaseModel):
+    saved: bool
+    message: str
