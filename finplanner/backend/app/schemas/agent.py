@@ -53,6 +53,7 @@ class AgentPlanIn(BaseModel):
 
 class AgentPlanOut(BaseModel):
     requires_preview: bool
+    risk_level: Literal["low", "medium", "high"] = "low"
     steps: List[str]
     reason: str
 

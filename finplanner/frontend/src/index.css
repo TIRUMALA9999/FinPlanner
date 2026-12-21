@@ -265,3 +265,9 @@ body,.header,.sidebar,.dashboard,.transactions-page,.kb-page,.agents-page,
 .agent-feedback-reason:disabled{opacity:.5;cursor:default}
 .agent-feedback-thanks{margin-top:10px;font-size:13px;color:var(--muted)}
 .agent-feedback-error{font-size:13px;color:var(--danger)}
+/* ===== Agent risk tiers ===== */
+.agent-plan-risk{margin:6px 0;font-size:13px;font-weight:600;color:var(--muted)}
+.agent-plan.medium{border:1px solid #f0d48a}
+.agent-plan.high{border:1px solid #f2b8b5;background:#fff8f8}
+.agent-plan.high .agent-plan-risk{color:#7a271f}
+.agent-plan.high .agent-plan-proceed{background:linear-gradient(135deg,#b42318,#d92d20)}

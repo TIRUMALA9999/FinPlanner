@@ -38,6 +38,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   getAgentPlan.mockResolvedValue({
     requires_preview: false,
+    risk_level: 'low',
     steps: [],
     reason: 'Simple read-only request.',
   })
@@ -208,6 +209,7 @@ describe('AI Agent page', () => {
   it('shows plan preview before a complex request', async () => {
     getAgentPlan.mockResolvedValue({
       requires_preview: true,
+      risk_level: 'medium',
       steps: [
         'Analyze matching transactions and calculate totals.',
         'Check your account balances.',
@@ -239,6 +241,9 @@ describe('AI Agent page', () => {
     )
 
     expect(await screen.findByText('Plan preview')).toBeInTheDocument()
+    expect(
+      screen.getByText('Medium risk: please review before running.'),
+    ).toBeInTheDocument()
     expect(streamAgent).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
@@ -251,9 +256,42 @@ describe('AI Agent page', () => {
     expect(streamAgent).toHaveBeenCalledTimes(1)
   })
 
+  it('shows high risk confirmation for a write request', async () => {
+    getAgentPlan.mockResolvedValue({
+      requires_preview: true,
+      risk_level: 'high',
+      steps: [
+        'Show the exact change for your confirmation before saving.',
+        'Return the final result.',
+      ],
+      reason: 'This request may change your data.',
+    })
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { target: { value: 'Delete my latest transaction.' } },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    expect(
+      await screen.findByText(
+        'High risk: this may change your data.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Confirm' }),
+    ).toBeInTheDocument()
+    expect(streamAgent).not.toHaveBeenCalled()
+  })
+
   it('cancels plan preview without running agent', async () => {
     getAgentPlan.mockResolvedValue({
       requires_preview: true,
+      risk_level: 'medium',
       steps: ['Generate the requested image.', 'Return the final result.'],
       reason: 'This request will generate media.',
     })

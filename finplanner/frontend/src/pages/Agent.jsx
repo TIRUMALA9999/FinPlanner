@@ -483,8 +483,15 @@ export default function Agent() {
             <div className="chat-avatar">
               <FaRobot />
             </div>
-            <div className="chat-agent agent-plan">
+            <div
+              className={`chat-agent agent-plan ${pendingPlan.risk_level || "medium"}`}
+            >
               <p className="agent-plan-title">Plan preview</p>
+              <p className="agent-plan-risk">
+                {pendingPlan.risk_level === "high"
+                  ? "High risk: this may change your data."
+                  : "Medium risk: please review before running."}
+              </p>
               <p className="agent-plan-reason">{pendingPlan.reason}</p>
               <ol className="agent-plan-steps">
                 {pendingPlan.steps.map((step) => (
@@ -496,7 +503,9 @@ export default function Agent() {
                   className="agent-plan-proceed"
                   onClick={handleProceedPlan}
                 >
-                  Proceed
+                  {pendingPlan.risk_level === "high"
+                    ? "Confirm"
+                    : "Proceed"}
                 </button>
                 <button
                   className="chat-clear"

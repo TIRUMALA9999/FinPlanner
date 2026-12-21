@@ -56,6 +56,7 @@ WRITE_WORDS = (
     "add transaction",
     "create transaction",
     "delete transaction",
+    "delete my",
     "update transaction",
     "transfer money",
     "pay ",
@@ -77,7 +78,6 @@ def _detected_intents(prompt: str) -> List[Intent]:
         if any(_contains_phrase(text, phrase) for phrase in intent[2]):
             detected.append(intent)
 
-    # A total/received question is analysis, not a plain transaction list.
     names = {intent[0] for intent in detected}
     if "analysis" in names and "transactions" in names:
         detected = [intent for intent in detected if intent[0] != "transactions"]
@@ -102,6 +102,7 @@ def build_agent_plan(prompt: str) -> Dict[str, object]:
     if not is_complex:
         return {
             "requires_preview": False,
+            "risk_level": "low",
             "steps": [],
             "reason": "Simple read-only request.",
         }
@@ -115,16 +116,21 @@ def build_agent_plan(prompt: str) -> Dict[str, object]:
     steps.append("Return the final result.")
 
     if is_write:
+        risk_level = "high"
         reason = "This request may change your data."
     elif is_media:
+        risk_level = "medium"
         reason = "This request will generate media."
     elif is_multi_intent:
+        risk_level = "medium"
         reason = "This request needs more than one check."
     else:
+        risk_level = "medium"
         reason = "This request has multiple steps."
 
     return {
         "requires_preview": True,
+        "risk_level": risk_level,
         "steps": steps,
         "reason": reason,
     }
