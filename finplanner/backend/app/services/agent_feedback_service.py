@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
-
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_FEEDBACK_PATH = (
     BACKEND_DIR / "data" / "agent_feedback.jsonl"
@@ -39,9 +38,8 @@ def save_agent_feedback(
     path = _feedback_path()
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    with _LOCK:
-        with path.open("a", encoding="utf-8") as file:
-            file.write(json.dumps(record, ensure_ascii=False) + "\n")
+    with _LOCK, path.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     return {
         "saved": True,

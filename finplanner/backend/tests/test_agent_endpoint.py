@@ -120,6 +120,72 @@ def test_agent_chat_stream_requires_authentication():
     assert response.status_code == 401
 
 
+def test_agent_feedback_requires_authentication():
+    response = client.post(
+        "/api/agent/feedback",
+        json={
+            "prompt": "What is my balance?",
+            "response": "Your balance is 1000.",
+            "tools_used": ["get_balance"],
+            "rating": "up",
+        },
+    )
+
+    assert response.status_code == 401
+
+
+def test_agent_feedback_saves_rating(auth_headers):
+    feedback = {
+        "prompt": "What is my balance?",
+        "response": "Your balance is 1000.",
+        "tools_used": ["get_balance"],
+        "rating": "down",
+        "reason": "wrong_number",
+    }
+
+    with patch(
+        "app.api.v1.endpoints.agent.save_agent_feedback",
+        return_value={
+            "saved": True,
+            "message": "Thanks for your feedback.",
+        },
+    ) as mock_save:
+        response = client.post(
+            "/api/agent/feedback",
+            json=feedback,
+            headers=auth_headers,
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "saved": True,
+        "message": "Thanks for your feedback.",
+    }
+    mock_save.assert_called_once_with(
+        prompt=feedback["prompt"],
+        response=feedback["response"],
+        tools_used=feedback["tools_used"],
+        rating="down",
+        reason="wrong_number",
+    )
+
+
+def test_agent_feedback_rejects_invalid_reason(auth_headers):
+    response = client.post(
+        "/api/agent/feedback",
+        json={
+            "prompt": "What is my balance?",
+            "response": "Your balance is 1000.",
+            "tools_used": ["get_balance"],
+            "rating": "down",
+            "reason": "not_a_reason",
+        },
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422
+
+
 def test_agent_media_requires_authentication():
     response = client.get("/api/agent/media/" + uuid4().hex)
 

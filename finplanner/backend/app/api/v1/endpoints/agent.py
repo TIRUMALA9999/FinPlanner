@@ -18,9 +18,12 @@ from app.agents.uncertainty import add_uncertainty
 from app.schemas.agent import (
     AgentChatIn,
     AgentChatOut,
+    AgentFeedbackIn,
+    AgentFeedbackOut,
     AgentPlanIn,
     AgentPlanOut,
 )
+from app.services.agent_feedback_service import save_agent_feedback
 from app.services.audio_generation_service import (
     get_generated_audio_path,
 )
@@ -108,6 +111,18 @@ async def agent_chat_stream(data: AgentChatIn):
         event_stream(),
         media_type="application/x-ndjson",
     )
+
+
+@router.post("/feedback", response_model=AgentFeedbackOut)
+async def agent_feedback(data: AgentFeedbackIn):
+    result = save_agent_feedback(
+        prompt=data.prompt,
+        response=data.response,
+        tools_used=data.tools_used,
+        rating=data.rating,
+        reason=data.reason,
+    )
+    return AgentFeedbackOut(**result)
 
 
 @router.get("/media/{media_id}")

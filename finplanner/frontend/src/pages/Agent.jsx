@@ -1,13 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { FiMic, FiSend } from "react-icons/fi";
+import {
+  FiMic,
+  FiSend,
+  FiThumbsDown,
+  FiThumbsUp,
+} from "react-icons/fi";
 import { FaRobot } from "react-icons/fa6";
 import {
   getAgentMediaObjectUrl,
   getAgentPlan,
+  sendAgentFeedback,
   streamAgent,
 } from "../services/agentService";
 
 const STORAGE_KEY = "finplanner-agent-messages";
+
+const FEEDBACK_REASONS = [
+  ["wrong_number", "Wrong number"],
+  ["wrong_tool", "Wrong tool"],
+  ["incomplete", "Incomplete"],
+  ["too_much_information", "Too much information"],
+  ["other", "Other"],
+];
 
 function loadMessages() {
   try {
@@ -88,6 +102,85 @@ function ImageArtifact({ artifact }) {
   );
 }
 
+function FeedbackControls({ message, prompt, onFeedback }) {
+  const [showReasons, setShowReasons] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!prompt) return null;
+
+  if (message.feedback) {
+    return (
+      <p className="agent-feedback-thanks">
+        Thanks for your feedback.
+      </p>
+    );
+  }
+
+  async function saveFeedback(rating, reason = null) {
+    setSaving(true);
+    setError("");
+
+    try {
+      await sendAgentFeedback({
+        prompt,
+        response: message.text,
+        tools_used: message.toolsUsed || [],
+        rating,
+        reason,
+      });
+      onFeedback({ rating, reason });
+    } catch (feedbackError) {
+      setError(feedbackError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="agent-feedback">
+      <div className="agent-feedback-actions">
+        <button
+          type="button"
+          className="agent-feedback-button"
+          aria-label="Good answer"
+          disabled={saving}
+          onClick={() => saveFeedback("up")}
+        >
+          <FiThumbsUp />
+        </button>
+        <button
+          type="button"
+          className="agent-feedback-button"
+          aria-label="Bad answer"
+          disabled={saving}
+          onClick={() => setShowReasons(true)}
+        >
+          <FiThumbsDown />
+        </button>
+      </div>
+
+      {showReasons && (
+        <div className="agent-feedback-reasons">
+          {FEEDBACK_REASONS.map(([reason, label]) => (
+            <button
+              key={reason}
+              type="button"
+              className="agent-feedback-reason"
+              disabled={saving}
+              onClick={() => saveFeedback("down", reason)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error && <p className="agent-feedback-error">{error}</p>}
+    </div>
+  );
+}
+
 export default function Agent() {
   const [messages, setMessages] = useState(loadMessages);
   const [prompt, setPrompt] = useState("");
@@ -146,6 +239,14 @@ export default function Agent() {
     abortRef.current?.abort();
   }
 
+  function handleFeedback(index, feedback) {
+    setMessages((previous) =>
+      previous.map((message, messageIndex) =>
+        messageIndex === index ? { ...message, feedback } : message
+      )
+    );
+  }
+
   async function executeQuestion(question) {
     setLoading(true);
     setStreamStatus("Checking your information...");
@@ -173,6 +274,7 @@ export default function Agent() {
         {
           role: "agent",
           text: result.response,
+          prompt: question,
           toolsUsed: result.tools_used || [],
           artifacts: result.artifacts || [],
           uncertainty: result.uncertainty || null,
@@ -356,6 +458,21 @@ export default function Agent() {
                     </span>
                   ))}
                 </div>
+              )}
+
+              {message.role === "agent" && (
+                <FeedbackControls
+                  message={message}
+                  prompt={
+                    message.prompt ||
+                    (messages[index - 1]?.role === "user"
+                      ? messages[index - 1].text
+                      : "")
+                  }
+                  onFeedback={(feedback) =>
+                    handleFeedback(index, feedback)
+                  }
+                />
               )}
             </div>
           </div>

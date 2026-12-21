@@ -96,6 +96,20 @@ export async function streamAgent(prompt, signal, onEvent) {
   return finalResult;
 }
 
+export async function sendAgentFeedback(feedback) {
+  const res = await fetch(`${API_BASE}/api/agent/feedback`, {
+    method: "POST",
+    headers: {
+      ...getAuthHeaders(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(feedback),
+  });
+
+  if (!res.ok) throw new Error(await errorMessage(res));
+  return res.json();
+}
+
 export async function getAgentMediaObjectUrl(url) {
   const res = await fetch(`${API_BASE}${url}`, {
     headers: getAuthHeaders(),

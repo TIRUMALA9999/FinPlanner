@@ -12,6 +12,7 @@ import {
   askAgent,
   getAgentMediaObjectUrl,
   getAgentPlan,
+  sendAgentFeedback,
   streamAgent,
 } from '../services/agentService'
 
@@ -28,6 +29,7 @@ vi.mock('../services/agentService', () => ({
   askAgent: vi.fn(),
   getAgentMediaObjectUrl: vi.fn(),
   getAgentPlan: vi.fn(),
+  sendAgentFeedback: vi.fn(),
   streamAgent: vi.fn(),
 }))
 
@@ -38,6 +40,10 @@ beforeEach(() => {
     requires_preview: false,
     steps: [],
     reason: 'Simple read-only request.',
+  })
+  sendAgentFeedback.mockResolvedValue({
+    saved: true,
+    message: 'Thanks for your feedback.',
   })
   streamAgent.mockImplementation(async (prompt, signal, onEvent) => {
     const result = await askAgent(prompt, signal)
@@ -122,6 +128,81 @@ describe('AI Agent page', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Checked:')).toBeInTheDocument()
     expect(screen.getByText('get_balance')).toBeInTheDocument()
+  })
+
+  it('saves thumbs up feedback under an answer', async () => {
+    askAgent.mockResolvedValue({
+      response: 'Your total balance is 1000.',
+      tools_used: ['get_balance'],
+      artifacts: [],
+      steps: 2,
+      stopped_reason: 'final_answer',
+    })
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { target: { value: 'What is my balance?' } },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    await screen.findByText('Your total balance is 1000.')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Good answer' }),
+    )
+
+    expect(
+      await screen.findByText('Thanks for your feedback.'),
+    ).toBeInTheDocument()
+    expect(sendAgentFeedback).toHaveBeenCalledWith({
+      prompt: 'What is my balance?',
+      response: 'Your total balance is 1000.',
+      tools_used: ['get_balance'],
+      rating: 'up',
+      reason: null,
+    })
+  })
+
+  it('saves thumbs down feedback with a reason', async () => {
+    askAgent.mockResolvedValue({
+      response: 'Your total balance is 1000.',
+      tools_used: ['get_balance'],
+      artifacts: [],
+      steps: 2,
+      stopped_reason: 'final_answer',
+    })
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { target: { value: 'What is my balance?' } },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    await screen.findByText('Your total balance is 1000.')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Bad answer' }),
+    )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Wrong number' }),
+    )
+
+    expect(
+      await screen.findByText('Thanks for your feedback.'),
+    ).toBeInTheDocument()
+    expect(sendAgentFeedback).toHaveBeenCalledWith({
+      prompt: 'What is my balance?',
+      response: 'Your total balance is 1000.',
+      tools_used: ['get_balance'],
+      rating: 'down',
+      reason: 'wrong_number',
+    })
   })
 
   it('shows plan preview before a complex request', async () => {
