@@ -8,11 +8,20 @@ class AgentChatIn(BaseModel):
 
 
 class AgentArtifact(BaseModel):
-    type: Literal["audio", "image"]
-    media_id: str
-    url: str
-    mime_type: str
+    type: Literal["audio", "image", "transaction_proposal"]
+    media_id: Optional[str] = None
+    url: Optional[str] = None
+    mime_type: Optional[str] = None
     text: Optional[str] = None
+    proposal_id: Optional[str] = None
+    idempotency_key: Optional[str] = None
+    date: Optional[str] = None
+    date_display: Optional[str] = None
+    amount: Optional[int] = None
+    name: Optional[str] = None
+    tag: Optional[str] = None
+    account_id: Optional[int] = None
+    account_name: Optional[str] = None
 
 
 class AgentUncertainty(BaseModel):
@@ -77,3 +86,22 @@ class AgentFeedbackIn(BaseModel):
 class AgentFeedbackOut(BaseModel):
     saved: bool
     message: str
+
+
+class AgentTransactionConfirmIn(BaseModel):
+    idempotency_key: str
+    date: str
+    amount: int
+    name: str
+    tag: str
+    account_id: int
+
+
+class AgentTransactionConfirmOut(BaseModel):
+    id: int
+    date: str
+    amount: int
+    name: str
+    tag: str
+    account_id: int
+    duplicate: bool = False

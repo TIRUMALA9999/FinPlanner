@@ -133,3 +133,40 @@ export async function getAgentMediaObjectUrl(url) {
   const blob = await res.blob();
   return URL.createObjectURL(blob);
 }
+
+export async function confirmAgentTransaction(proposal) {
+  const res = await fetch(
+    `${API_BASE}/api/agent/transactions/confirm`,
+    {
+      method: "POST",
+      headers: {
+        ...getAuthHeaders(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        idempotency_key: proposal.idempotency_key,
+        date: proposal.date,
+        amount: proposal.amount,
+        name: proposal.name,
+        tag: proposal.tag,
+        account_id: proposal.account_id,
+      }),
+    },
+  );
+
+  if (!res.ok) throw new Error(await errorMessage(res));
+  return res.json();
+}
+
+export async function undoAgentTransaction(transactionId) {
+  const res = await fetch(
+    `${API_BASE}/api/agent/transactions/${transactionId}`,
+    {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    },
+  );
+
+  if (!res.ok) throw new Error(await errorMessage(res));
+  return res.json();
+}

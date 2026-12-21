@@ -20,7 +20,9 @@ or plural word from the model cannot silently return zero rows.
 """
 
 import json
+import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
@@ -130,6 +132,27 @@ class AnalyzeTransactionsInput(BaseModel):
     limit: int = Field(
         default=20,
         description="Maximum groups to return. Values above 50 are reduced to 50.",
+    )
+
+
+class PrepareTransactionInput(BaseModel):
+    name: str = Field(description="Transaction name, for example Groceries.")
+    amount: int = Field(
+        description="Positive whole amount. Direction decides the sign."
+    )
+    direction: Literal["expense", "income"] = Field(
+        description="expense for money out, income for money in."
+    )
+    tag: str = Field(description="Transaction tag, for example Food.")
+    account_name: str = Field(
+        description="Exact account name, for example Savings."
+    )
+    date_iso: str = Field(
+        default="",
+        description=(
+            "Optional date in YYYY-MM-DD format. "
+            "Leave empty for today."
+        ),
     )
 
 
@@ -536,6 +559,92 @@ def _analyze_transactions(group_by="name", search="", tag="", account_name="", y
     )
 
 
+def _prepare_transaction(
+    name: str,
+    amount: int,
+    direction: str,
+    tag: str,
+    account_name: str,
+    date_iso: str = "",
+) -> str:
+    clean_name = name.strip()
+    clean_tag = tag.strip()
+    clean_account = account_name.strip()
+    if not clean_name or not clean_tag or not clean_account:
+        return json.dumps(
+            {"error": "Name, tag and account are required."}
+        )
+    if amount <= 0:
+        return json.dumps(
+            {"error": "Amount must be greater than zero."}
+        )
+    if direction not in {"expense", "income"}:
+        return json.dumps(
+            {"error": "Direction must be expense or income."}
+        )
+
+    try:
+        transaction_date = (
+            datetime.strptime(date_iso, "%Y-%m-%d").date()
+            if date_iso.strip()
+            else date.today()
+        )
+    except ValueError:
+        return json.dumps(
+            {"error": "Date must use YYYY-MM-DD format."}
+        )
+
+    try:
+        accounts = get_accounts(page=1, limit=MAX_ACCOUNTS_PER_CALL)
+    except Exception:
+        return json.dumps(
+            {"error": "Accounts could not be checked. Try again."}
+        )
+
+    account = next(
+        (
+            item
+            for item in accounts
+            if item.name.lower() == clean_account.lower()
+        ),
+        None,
+    )
+    if account is None:
+        return json.dumps(
+            {
+                "error": (
+                    "Account was not found. Ask the user to choose "
+                    "an existing account."
+                )
+            }
+        )
+
+    proposal_id = uuid.uuid4().hex
+    artifact = {
+        "type": "transaction_proposal",
+        "proposal_id": proposal_id,
+        "idempotency_key": proposal_id,
+        "date": transaction_date.strftime("%d/%m/%y"),
+        "date_display": transaction_date.strftime("%B %d, %Y"),
+        "amount": -amount if direction == "expense" else amount,
+        "name": clean_name,
+        "tag": clean_tag,
+        "account_id": account.id,
+        "account_name": account.name,
+        "text": "Review and confirm this transaction before saving.",
+    }
+    return json.dumps(
+        {
+            "artifact": artifact,
+            "status": "confirmation_required",
+            "note": (
+                "Nothing has been saved yet. The user must confirm "
+                "the exact proposal in the interface."
+            ),
+        }
+    )
+
+
 def _generate_audio(text: str) -> str:
     try:
         artifact = generate_audio(text)
@@ -661,6 +770,18 @@ generate_image_tool = StructuredTool.from_function(
     args_schema=GenerateImageInput,
 )
 
+prepare_transaction_tool = StructuredTool.from_function(
+    func=_prepare_transaction,
+    name="prepare_transaction",
+    description=(
+        "Prepare one new transaction proposal for user confirmation. "
+        "Use only when the user explicitly asks to add or record a "
+        "transaction and gives name, positive amount, direction, tag "
+        "and exact account. This tool does not save anything."
+    ),
+    args_schema=PrepareTransactionInput,
+)
+
 search_documents_tool = StructuredTool.from_function(
     func=_search_documents,
     name="search_documents",
@@ -681,4 +802,6 @@ READ_ONLY_TOOLS = [
     search_documents_tool,
 ]
 
-AGENT_TOOLS = READ_ONLY_TOOLS
+WRITE_PROPOSAL_TOOLS = [prepare_transaction_tool]
+
+AGENT_TOOLS = READ_ONLY_TOOLS + WRITE_PROPOSAL_TOOLS

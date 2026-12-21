@@ -33,15 +33,11 @@ def test_image_generation_requires_preview():
     assert "Generate the requested image." in plan["steps"]
 
 
-def test_write_request_requires_confirmation_preview():
+def test_add_transaction_uses_exact_proposal_confirmation():
     plan = build_agent_plan("Add transaction of 500 for groceries.")
 
-    assert plan["requires_preview"] is True
-    assert plan["risk_level"] == "high"
-    assert (
-        "Show the exact change for your confirmation before saving."
-        in plan["steps"]
-    )
+    assert plan["requires_preview"] is False
+    assert plan["risk_level"] == "low"
 
 
 def test_delete_request_is_high_risk():

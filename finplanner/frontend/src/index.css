@@ -274,3 +274,12 @@ body,.header,.sidebar,.dashboard,.transactions-page,.kb-page,.agents-page,
 /* ===== Copyable chat text ===== */
 .chat-text,.chat-user,.agent-plan,.agent-uncertainty{user-select:text;-webkit-user-select:text;cursor:text}
 .chat-messages button{user-select:none;-webkit-user-select:none}
+/* ===== Agent transaction proposal ===== */
+.agent-transaction-proposal{margin-top:12px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);max-width:420px;user-select:text;-webkit-user-select:text}
+.agent-proposal-title{font-weight:700;margin:0 0 10px}
+.agent-proposal-details{display:flex;flex-direction:column;gap:7px;margin:0 0 14px}
+.agent-proposal-details div{display:flex;justify-content:space-between;gap:20px}
+.agent-proposal-details dt{color:var(--muted)}
+.agent-proposal-details dd{margin:0;font-weight:600;text-align:right}
+.agent-proposal-saved{font-size:14px;font-weight:600;color:var(--accent)}
+.agent-proposal-status{margin:0;font-size:14px;color:var(--muted)}

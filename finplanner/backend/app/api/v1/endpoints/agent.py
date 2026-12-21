@@ -1,7 +1,15 @@
 import asyncio
 import json
+from datetime import datetime
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    UploadFile,
+)
 from fastapi.responses import FileResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -15,6 +23,10 @@ from app.agents.events import (
 from app.agents.plan import build_agent_plan
 from app.agents.runtime import run_agent
 from app.agents.uncertainty import add_uncertainty
+from app.repositories.transaction_repository import (
+    insert_transaction,
+    list_transactions,
+)
 from app.schemas.agent import (
     AgentChatIn,
     AgentChatOut,
@@ -22,15 +34,24 @@ from app.schemas.agent import (
     AgentFeedbackOut,
     AgentPlanIn,
     AgentPlanOut,
+    AgentTransactionConfirmIn,
+    AgentTransactionConfirmOut,
 )
+from app.schemas.user import UserOut
+from app.services import audit_service
+from app.services.account_service import get_accounts
 from app.services.agent_feedback_service import save_agent_feedback
 from app.services.audio_generation_service import (
     get_generated_audio_path,
 )
+from app.services.auth_service import get_current_user
 from app.services.document_service import read_document_text
 from app.services.guardrail_service import find_sensitive_rules, redact_pii
 from app.services.image_generation_service import (
     get_generated_image_path,
+)
+from app.services.transaction_service import (
+    delete_transaction as delete_transaction_service,
 )
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
@@ -202,3 +223,119 @@ async def agent_media(media_id: str):
         status_code=404,
         detail="Generated media was not found.",
     )
+
+
+@router.post(
+    "/transactions/confirm",
+    response_model=AgentTransactionConfirmOut,
+)
+async def confirm_agent_transaction(
+    data: AgentTransactionConfirmIn,
+    current_user: UserOut = Depends(get_current_user),
+):
+    if data.amount == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Amount must not be zero",
+        )
+    if not data.name.strip() or not data.tag.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Name and tag are required",
+        )
+    if not data.idempotency_key.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Idempotency key is required",
+        )
+    try:
+        datetime.strptime(data.date, "%d/%m/%y")
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Date must use dd/mm/yy format",
+        )
+
+    accounts = await run_in_threadpool(
+        get_accounts,
+        page=1,
+        limit=50,
+    )
+    if not any(account.id == data.account_id for account in accounts):
+        raise HTTPException(
+            status_code=400,
+            detail="Account was not found",
+        )
+
+    existing_transactions = await run_in_threadpool(
+        list_transactions,
+        page=1,
+        limit=10000,
+    )
+    existing = next(
+        (
+            item
+            for item in existing_transactions
+            if item.get("idempotency_key") == data.idempotency_key
+        ),
+        None,
+    )
+    if existing is not None:
+        return AgentTransactionConfirmOut(
+            id=existing["id"],
+            date=existing["date"],
+            amount=existing["amount"],
+            name=existing["name"],
+            tag=existing["tag"],
+            account_id=existing["accountId"],
+            duplicate=True,
+        )
+
+    document = {
+        "date": data.date,
+        "amount": data.amount,
+        "name": data.name.strip(),
+        "tag": data.tag.strip(),
+        "accountId": data.account_id,
+        "idempotency_key": data.idempotency_key,
+        "source": "ai_agent",
+    }
+    created = await run_in_threadpool(insert_transaction, document)
+    audit_service.record(
+        "agent_add_transaction",
+        "transaction-" + str(created["id"]),
+        current_user.email,
+        {
+            "amount": created["amount"],
+            "tag": created["tag"],
+            "account_id": created["accountId"],
+            "idempotency_key": data.idempotency_key,
+        },
+    )
+    return AgentTransactionConfirmOut(
+        id=created["id"],
+        date=created["date"],
+        amount=created["amount"],
+        name=created["name"],
+        tag=created["tag"],
+        account_id=created["accountId"],
+        duplicate=False,
+    )
+
+
+@router.delete("/transactions/{transaction_id}")
+async def undo_agent_transaction(
+    transaction_id: int,
+    current_user: UserOut = Depends(get_current_user),
+):
+    result = await run_in_threadpool(
+        delete_transaction_service,
+        transaction_id,
+    )
+    audit_service.record(
+        "agent_undo_transaction",
+        "transaction-" + str(transaction_id),
+        current_user.email,
+        {},
+    )
+    return result

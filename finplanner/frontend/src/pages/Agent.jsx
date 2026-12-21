@@ -10,11 +10,14 @@ import {
   FiThumbsUp,
 } from "react-icons/fi";
 import { FaRobot } from "react-icons/fa6";
+import { useDashboard } from "../context/DashboardContext";
 import {
+  confirmAgentTransaction,
   getAgentMediaObjectUrl,
   getAgentPlan,
   sendAgentFeedback,
   streamAgent,
+  undoAgentTransaction,
 } from "../services/agentService";
 
 const STORAGE_KEY = "finplanner-agent-messages";
@@ -124,6 +127,114 @@ function ImageArtifact({ artifact }) {
           <FiDownload />
         </a>
       )}
+    </div>
+  );
+}
+
+function TransactionProposal({ artifact, onUpdate, refreshDashboard }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const status = artifact.status || "pending";
+  const direction = artifact.amount < 0 ? "Expense" : "Income";
+  const amount = Math.abs(artifact.amount).toLocaleString();
+
+  async function handleConfirm() {
+    if (busy || status !== "pending") return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await confirmAgentTransaction(artifact);
+      onUpdate({
+        status: "confirmed",
+        transaction_id: result.id,
+        duplicate: result.duplicate,
+      });
+      await refreshDashboard?.();
+    } catch (confirmError) {
+      setError(confirmError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUndo() {
+    if (busy || status !== "confirmed") return;
+    setBusy(true);
+    setError("");
+    try {
+      await undoAgentTransaction(artifact.transaction_id);
+      onUpdate({ status: "undone" });
+      await refreshDashboard?.();
+    } catch (undoError) {
+      setError(undoError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className="agent-transaction-proposal"
+      role="alertdialog"
+      aria-label="Transaction proposal"
+    >
+      <p className="agent-proposal-title">Confirm transaction</p>
+      <dl className="agent-proposal-details">
+        <div><dt>Name</dt><dd>{artifact.name}</dd></div>
+        <div><dt>Amount</dt><dd>{direction} {amount}</dd></div>
+        <div><dt>Tag</dt><dd>{artifact.tag}</dd></div>
+        <div><dt>Account</dt><dd>{artifact.account_name}</dd></div>
+        <div>
+          <dt>Date</dt>
+          <dd>{artifact.date_display || artifact.date}</dd>
+        </div>
+      </dl>
+
+      {status === "pending" && (
+        <div className="agent-plan-actions">
+          <button
+            className="agent-plan-proceed"
+            disabled={busy}
+            onClick={handleConfirm}
+          >
+            {busy ? "Saving..." : "Confirm"}
+          </button>
+          <button
+            className="chat-clear"
+            disabled={busy}
+            onClick={() => onUpdate({ status: "cancelled" })}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+      {status === "confirmed" && (
+        <div className="agent-plan-actions">
+          <span className="agent-proposal-saved">
+            {artifact.duplicate
+              ? "Already saved. No duplicate was created."
+              : "Transaction saved."}
+          </span>
+          <button
+            className="chat-clear"
+            disabled={busy}
+            onClick={handleUndo}
+          >
+            {busy ? "Undoing..." : "Undo"}
+          </button>
+        </div>
+      )}
+      {status === "cancelled" && (
+        <p className="agent-proposal-status">
+          Cancelled. Nothing was saved.
+        </p>
+      )}
+      {status === "undone" && (
+        <p className="agent-proposal-status">
+          Transaction removed.
+        </p>
+      )}
+      {error && <p className="agent-feedback-error">{error}</p>}
     </div>
   );
 }
@@ -240,6 +351,8 @@ function FeedbackControls({ message, prompt, onFeedback }) {
 }
 
 export default function Agent() {
+  const dashboard = useDashboard();
+  const refreshDashboard = dashboard?.refreshDashboard;
   const [messages, setMessages] = useState(loadMessages);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -305,6 +418,22 @@ export default function Agent() {
       previous.map((message, messageIndex) =>
         messageIndex === index ? { ...message, feedback } : message
       )
+    );
+  }
+
+  function handleProposalUpdate(messageIndex, proposalId, update) {
+    setMessages((previous) =>
+      previous.map((message, index) => {
+        if (index !== messageIndex) return message;
+        return {
+          ...message,
+          artifacts: (message.artifacts || []).map((artifact) =>
+            artifact.proposal_id === proposalId
+              ? { ...artifact, ...update }
+              : artifact
+          ),
+        };
+      })
     );
   }
 
@@ -524,6 +653,26 @@ export default function Agent() {
                   <ImageArtifact
                     key={artifact.media_id}
                     artifact={artifact}
+                  />
+                ))}
+
+              {message.artifacts
+                ?.filter(
+                  (artifact) =>
+                    artifact.type === "transaction_proposal"
+                )
+                .map((artifact) => (
+                  <TransactionProposal
+                    key={artifact.proposal_id}
+                    artifact={artifact}
+                    refreshDashboard={refreshDashboard}
+                    onUpdate={(update) =>
+                      handleProposalUpdate(
+                        index,
+                        artifact.proposal_id,
+                        update
+                      )
+                    }
                   />
                 ))}
 

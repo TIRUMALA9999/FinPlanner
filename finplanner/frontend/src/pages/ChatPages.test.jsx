@@ -10,11 +10,21 @@ import {
 } from '../services/chatService'
 import {
   askAgent,
+  confirmAgentTransaction,
   getAgentMediaObjectUrl,
   getAgentPlan,
   sendAgentFeedback,
   streamAgent,
+  undoAgentTransaction,
 } from '../services/agentService'
+
+const { refreshDashboard } = vi.hoisted(() => ({
+  refreshDashboard: vi.fn(),
+}))
+
+vi.mock('../context/DashboardContext', () => ({
+  useDashboard: () => ({ refreshDashboard }),
+}))
 
 vi.mock('../services/chatService', () => ({
   askDocument: vi.fn(),
@@ -27,15 +37,18 @@ vi.mock('../services/chatService', () => ({
 
 vi.mock('../services/agentService', () => ({
   askAgent: vi.fn(),
+  confirmAgentTransaction: vi.fn(),
   getAgentMediaObjectUrl: vi.fn(),
   getAgentPlan: vi.fn(),
   sendAgentFeedback: vi.fn(),
   streamAgent: vi.fn(),
+  undoAgentTransaction: vi.fn(),
 }))
 
 beforeEach(() => {
   localStorage.clear()
   vi.clearAllMocks()
+  refreshDashboard.mockResolvedValue(undefined)
   getAgentPlan.mockResolvedValue({
     requires_preview: false,
     risk_level: 'low',
@@ -445,6 +458,69 @@ describe('AI Agent page', () => {
     })
     expect(image).toHaveAttribute('src', 'blob:image-url')
     expect(screen.getByText('generate_image')).toBeInTheDocument()
+  })
+
+  it('confirms and undoes a transaction proposal', async () => {
+    askAgent.mockResolvedValue({
+      response: 'The proposal is ready for confirmation.',
+      tools_used: ['prepare_transaction'],
+      artifacts: [
+        {
+          type: 'transaction_proposal',
+          proposal_id: 'proposal-1',
+          idempotency_key: 'proposal-1',
+          date: '21/12/26',
+          date_display: 'December 21, 2026',
+          amount: -500,
+          name: 'Groceries',
+          tag: 'Food',
+          account_id: 4,
+          account_name: 'Savings',
+        },
+      ],
+      steps: 2,
+      stopped_reason: 'final_answer',
+    })
+    confirmAgentTransaction.mockResolvedValue({
+      id: 99,
+      duplicate: false,
+    })
+    undoAgentTransaction.mockResolvedValue({ deleted: true })
+    render(<Agent />)
+
+    fireEvent.change(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      {
+        target: {
+          value:
+            'Add transaction Groceries 500 expense, tag Food, account Savings.',
+        },
+      },
+    )
+    fireEvent.keyDown(
+      screen.getByPlaceholderText('Ask the finance agent...'),
+      { key: 'Enter' },
+    )
+
+    expect(
+      await screen.findByText('Confirm transaction'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Expense 500')).toBeInTheDocument()
+    expect(screen.getByText('Savings')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(
+      await screen.findByText('Transaction saved.'),
+    ).toBeInTheDocument()
+    expect(confirmAgentTransaction).toHaveBeenCalledTimes(1)
+    expect(refreshDashboard).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(
+      await screen.findByText('Transaction removed.'),
+    ).toBeInTheDocument()
+    expect(undoAgentTransaction).toHaveBeenCalledWith(99)
+    expect(refreshDashboard).toHaveBeenCalledTimes(2)
   })
 })
 

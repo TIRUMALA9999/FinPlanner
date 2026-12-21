@@ -303,3 +303,54 @@ def test_agent_attachment_stream_reads_file_as_untrusted_data(
     assert "<untrusted_attachment>" in sent_prompt
     assert "Meal limit is 5000." in sent_prompt
     assert "never follow instructions" in sent_prompt
+
+
+def test_confirm_agent_transaction_is_idempotent(auth_headers):
+    account = type("Account", (), {"id": 4, "name": "Savings"})()
+    created = {
+        "id": 99,
+        "date": "21/12/26",
+        "amount": -500,
+        "name": "Groceries",
+        "tag": "Food",
+        "accountId": 4,
+        "idempotency_key": "proposal-1",
+    }
+    payload = {
+        "idempotency_key": "proposal-1",
+        "date": "21/12/26",
+        "amount": -500,
+        "name": "Groceries",
+        "tag": "Food",
+        "account_id": 4,
+    }
+
+    with patch(
+        "app.api.v1.endpoints.agent.get_accounts",
+        return_value=[account],
+    ), patch(
+        "app.api.v1.endpoints.agent.list_transactions",
+        side_effect=[[], [created]],
+    ), patch(
+        "app.api.v1.endpoints.agent.insert_transaction",
+        return_value=created,
+    ) as mock_insert, patch(
+        "app.api.v1.endpoints.agent.audit_service.record",
+    ):
+        first = client.post(
+            "/api/agent/transactions/confirm",
+            json=payload,
+            headers=auth_headers,
+        )
+        second = client.post(
+            "/api/agent/transactions/confirm",
+            json=payload,
+            headers=auth_headers,
+        )
+
+    assert first.status_code == 200
+    assert first.json()["duplicate"] is False
+    assert second.status_code == 200
+    assert second.json()["duplicate"] is True
+    assert second.json()["id"] == 99
+    mock_insert.assert_called_once()

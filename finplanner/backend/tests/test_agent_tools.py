@@ -9,6 +9,7 @@ from app.agents.tools import (
     _get_balance,
     _get_spending,
     _get_transactions,
+    _prepare_transaction,
     _search_documents,
     get_balance_tool,
 )
@@ -375,3 +376,30 @@ def test_generate_image_error_is_model_readable():
         )
 
     assert result == {"error": "Image generation failed."}
+
+
+def test_prepare_transaction_creates_proposal_without_saving():
+    account = SimpleNamespace(id=4, name="Savings")
+
+    with patch(
+        "app.agents.tools.get_accounts",
+        return_value=[account],
+    ):
+        result = json.loads(
+            _prepare_transaction(
+                name="Groceries",
+                amount=500,
+                direction="expense",
+                tag="Food",
+                account_name="savings",
+                date_iso="2026-12-21",
+            )
+        )
+
+    assert result["status"] == "confirmation_required"
+    artifact = result["artifact"]
+    assert artifact["type"] == "transaction_proposal"
+    assert artifact["amount"] == -500
+    assert artifact["date"] == "21/12/26"
+    assert artifact["account_id"] == 4
+    assert artifact["idempotency_key"] == artifact["proposal_id"]

@@ -53,8 +53,6 @@ INTENTS: Tuple[Intent, ...] = (
 )
 
 WRITE_WORDS = (
-    "add transaction",
-    "create transaction",
     "delete transaction",
     "delete my",
     "update transaction",
