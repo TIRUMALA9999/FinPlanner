@@ -271,3 +271,6 @@ body,.header,.sidebar,.dashboard,.transactions-page,.kb-page,.agents-page,
 .agent-plan.high{border:1px solid #f2b8b5;background:#fff8f8}
 .agent-plan.high .agent-plan-risk{color:#7a271f}
 .agent-plan.high .agent-plan-proceed{background:linear-gradient(135deg,#b42318,#d92d20)}
+/* ===== Copyable chat text ===== */
+.chat-text,.chat-user,.agent-plan,.agent-uncertainty{user-select:text;-webkit-user-select:text;cursor:text}
+.chat-messages button{user-select:none;-webkit-user-select:none}

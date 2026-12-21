@@ -16,6 +16,7 @@ from app.agents.runtime import (
     LLMCircuitBreaker,
     _apply_context_budget,
     _invoke_llm_with_retry,
+    _media_needs_facts_first,
     _wrap_tool_result,
     run_agent,
 )
@@ -109,6 +110,8 @@ def test_system_prompt_routes_totals_to_analysis_tool():
     assert "Received or income means total_in" in SYSTEM_PROMPT
     assert "Use generate_audio only when the user explicitly asks" in SYSTEM_PROMPT
     assert "Use generate_image only when the user explicitly asks" in SYSTEM_PROMPT
+    assert "first compose the spoken content" in SYSTEM_PROMPT
+    assert "Never ask the user to provide the text" in SYSTEM_PROMPT
 
 
 def test_agent_uses_tool_then_answers():
@@ -590,3 +593,81 @@ def test_watchdog_stops_non_progress_repeated_tool():
 
     assert result["tools_used"] == ["search_documents"] * 3
     assert result["stopped_reason"] == "watchdog"
+
+
+def test_media_guard_blocks_finance_audio_before_fact_check():
+    calls = [{"name": "generate_audio", "args": {"text": "x"}}]
+    assert _media_needs_facts_first(
+        "Generate audio explaining my transactions.", calls, []
+    ) is True
+    assert _media_needs_facts_first(
+        "Generate audio explaining my transactions.",
+        calls,
+        ["get_transactions"],
+    ) is False
+    assert _media_needs_facts_first(
+        "Generate audio explaining why saving is important.", calls, []
+    ) is False
+
+
+def test_agent_checks_finance_before_generating_audio():
+    def fake_generate_audio(text):
+        return json.dumps(
+            {
+                "artifact": {
+                    "type": "audio",
+                    "media_id": "abc123",
+                    "url": "/api/agent/media/abc123",
+                    "mime_type": "audio/wav",
+                    "text": text,
+                }
+            }
+        )
+
+    audio_tool = StructuredTool.from_function(
+        func=fake_generate_audio,
+        name="generate_audio",
+        description="Generate audio.",
+        args_schema=AudioInput,
+    )
+    llm = FakeLLM(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "generate_audio",
+                        "args": {"text": "Invented balance summary."},
+                        "id": "audio-early",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            _tool_call("balance-call"),
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "generate_audio",
+                        "args": {
+                            "text": "Your Chase balance is 1000."
+                        },
+                        "id": "audio-final",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(content="Your audio is ready."),
+        ]
+    )
+
+    result = run_agent(
+        "Generate audio explaining my account balance.",
+        llm=llm,
+        tools=[balance_tool, audio_tool],
+    )
+
+    assert result["tools_used"] == ["get_balance", "generate_audio"]
+    assert result["artifacts"][0]["text"] == (
+        "Your Chase balance is 1000."
+    )

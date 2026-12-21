@@ -59,12 +59,22 @@ For money received from stocks, use analyze_transactions with tag="stocks".
 Do not add a year unless the user states one. For all years, set year=0.
 Received or income means total_in from the tool result.
 Use generate_audio only when the user explicitly asks to hear, speak, say,
-or generate audio. Pass the exact short text they want spoken.
-After generate_audio succeeds, briefly confirm the audio is ready.
+or generate audio. If the user gives exact quoted text or says "say: ...",
+pass that exact text. If the user gives only a topic, question, story,
+explanation, poem, or summary request, first compose the spoken content
+yourself in 2 to 5 clear sentences, then pass your composed text to
+generate_audio. Never ask the user to provide the text when they gave a
+topic. If the audio needs finance or document facts, first call the right
+finance or document tool, then compose a short spoken summary using only
+tool-returned facts, then call generate_audio.
+Keep spoken text under 1000 characters.
+After generate_audio succeeds, briefly confirm the audio is ready and show
+the spoken text in your answer.
 Use generate_image only when the user explicitly asks to create, draw,
 generate, or show an image or picture. Pass a clear visual description
-as the prompt. After generate_image succeeds, briefly confirm the image
-is ready.
+as the prompt. If the image must show finance or document facts, first call
+the right tool and use only tool-returned facts in the image prompt.
+After generate_image succeeds, briefly confirm the image is ready.
 Stored transaction dates use dd/mm/yy. Use date_display or latest_date
 exactly; never reinterpret the stored date.
 If a tool returns an error, say the information could not be checked.
@@ -421,6 +431,53 @@ def _record_tool_progress(
             last_pages[name] = page
 
 
+FINANCE_WORDS = (
+    "transaction",
+    "transactions",
+    "balance",
+    "spending",
+    "spent",
+    "expense",
+    "income",
+    "received",
+    "stocks",
+    "investment",
+    "account",
+    "document",
+    "policy",
+    "pdf",
+)
+
+FINANCE_TOOLS = {
+    "get_balance",
+    "get_spending",
+    "get_transactions",
+    "analyze_transactions",
+    "search_documents",
+}
+
+MEDIA_TOOLS = {"generate_audio", "generate_image"}
+
+
+def _media_needs_facts_first(prompt, tool_calls, tools_used):
+    """Block media generation that would invent finance/document facts."""
+    text = prompt.lower()
+    wants_media = any(
+        call.get("name") in MEDIA_TOOLS for call in tool_calls
+    )
+    wants_facts = any(word in text for word in FINANCE_WORDS)
+    facts_checked = bool(FINANCE_TOOLS.intersection(tools_used))
+    facts_in_batch = any(
+        call.get("name") in FINANCE_TOOLS for call in tool_calls
+    )
+    return (
+        wants_media
+        and wants_facts
+        and not facts_checked
+        and not facts_in_batch
+    )
+
+
 def run_agent(
     prompt,
     llm=None,
@@ -501,6 +558,34 @@ def run_agent(
                 "final_answer",
                 artifacts,
             )
+
+        if _media_needs_facts_first(prompt, tool_calls, tools_used):
+            for tool_call in tool_calls:
+                messages.append(
+                    ToolMessage(
+                        content=_wrap_tool_result(
+                            json.dumps(
+                                {
+                                    "error": (
+                                        "Finance or document facts must "
+                                        "be checked before generating "
+                                        "media. Call get_transactions, "
+                                        "analyze_transactions, "
+                                        "get_balance, get_spending, or "
+                                        "search_documents first. Then "
+                                        "compose using only tool-returned "
+                                        "facts and call the media tool."
+                                    )
+                                }
+                            )
+                        ),
+                        tool_call_id=(
+                            tool_call.get("id")
+                            or tool_call.get("name", "")
+                        ),
+                    )
+                )
+            continue
 
         signatures = [_tool_signature(call) for call in tool_calls]
         if (

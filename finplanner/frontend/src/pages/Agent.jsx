@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  FiCheck,
+  FiCopy,
+  FiDownload,
   FiMic,
   FiSend,
   FiThumbsDown,
@@ -77,6 +80,17 @@ function AudioArtifact({ artifact }) {
           Your browser does not support audio playback.
         </audio>
       )}
+      {mediaUrl && (
+        <a
+          className="agent-feedback-button"
+          href={mediaUrl}
+          download="finplanner-audio.wav"
+          aria-label="Download audio"
+          title="Download audio"
+        >
+          <FiDownload />
+        </a>
+      )}
     </div>
   );
 }
@@ -98,7 +112,44 @@ function ImageArtifact({ artifact }) {
       {artifact.text && (
         <p className="agent-image-text">{artifact.text}</p>
       )}
+      {mediaUrl && (
+        <a
+          className="agent-feedback-button"
+          href={mediaUrl}
+          download="finplanner-image.png"
+          aria-label="Download image"
+          title="Download image"
+        >
+          <FiDownload />
+        </a>
+      )}
     </div>
+  );
+}
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="agent-feedback-button"
+      aria-label={copied ? "Copied" : "Copy answer"}
+      title={copied ? "Copied" : "Copy answer"}
+      onClick={handleCopy}
+    >
+      {copied ? <FiCheck /> : <FiCopy />}
+    </button>
   );
 }
 
@@ -111,9 +162,14 @@ function FeedbackControls({ message, prompt, onFeedback }) {
 
   if (message.feedback) {
     return (
-      <p className="agent-feedback-thanks">
-        Thanks for your feedback.
-      </p>
+      <div className="agent-feedback">
+        <div className="agent-feedback-actions">
+          <CopyButton text={message.text} />
+        </div>
+        <p className="agent-feedback-thanks">
+          Thanks for your feedback.
+        </p>
+      </div>
     );
   }
 
@@ -140,6 +196,7 @@ function FeedbackControls({ message, prompt, onFeedback }) {
   return (
     <div className="agent-feedback">
       <div className="agent-feedback-actions">
+        <CopyButton text={message.text} />
         <button
           type="button"
           className="agent-feedback-button"
@@ -373,7 +430,13 @@ export default function Agent() {
         </button>
       </div>
 
-      <div className="chat-messages" ref={messagesBoxRef}>
+      <div
+        className="chat-messages"
+        ref={messagesBoxRef}
+        role="log"
+        aria-label="Agent conversation"
+        aria-live="polite"
+      >
         {!messages.length && !loading && !pendingPlan && (
           <div className="chat-empty">
             <p className="chat-empty-title">What should I check?</p>
@@ -485,6 +548,8 @@ export default function Agent() {
             </div>
             <div
               className={`chat-agent agent-plan ${pendingPlan.risk_level || "medium"}`}
+              role="alertdialog"
+              aria-label="Plan preview"
             >
               <p className="agent-plan-title">Plan preview</p>
               <p className="agent-plan-risk">
@@ -524,7 +589,7 @@ export default function Agent() {
               <FaRobot />
             </div>
             <div className="chat-agent">
-              <p className="chat-text">
+              <p className="chat-text" role="status" aria-live="polite">
                 {streamText || streamStatus || "Agent is checking..."}
               </p>
               {!streamText && (
@@ -534,7 +599,11 @@ export default function Agent() {
                   <span />
                 </span>
               )}
-              <button className="chat-clear" onClick={handleCancel}>
+              <button
+                className="chat-clear"
+                onClick={handleCancel}
+                aria-label="Cancel agent request"
+              >
                 Cancel
               </button>
             </div>
@@ -546,6 +615,7 @@ export default function Agent() {
         <button
           className={listening ? "mic-btn listening" : "mic-btn"}
           onClick={handleMic}
+          aria-label={listening ? "Stop voice input" : "Start voice input"}
         >
           <FiMic />
         </button>
@@ -563,6 +633,7 @@ export default function Agent() {
         />
         <button
           className="chat-send"
+          aria-label="Send message"
           onClick={() => handleSend()}
           disabled={loading || Boolean(pendingPlan)}
         >
